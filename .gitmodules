@@ -1,0 +1,10 @@
+[submodule "thesis/images/anno_cosmic_messenger_1"]
+	path = thesis/images/anno_cosmic_messenger_1
+	url = https://github.com/aknierim/cosmic_messenger_origin.git
+[submodule "thesis/images/anno_cosmic_messenger_2"]
+	path = thesis/images/anno_cosmic_messenger_2
+	url = git@github.com:Hckjs/multi_messenger_milky_way.git
+[submodule "thesis/data/sandsnake_dpps"]
+	path = thesis/data/sandsnake_dpps
+	url = https://github.com/Hckjs/sandsnake_dpps.git
+	branch = phd_thesis_jhackfeld

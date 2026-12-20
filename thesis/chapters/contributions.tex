@@ -1,0 +1,26 @@
+\phantomsection
+\addcontentsline{toc}{chapter}{Contributions of this Thesis}
+\noindent\textbf{\sffamily\Large Contributions of this Thesis}\\[0.5\baselineskip]
+The work presented in this thesis builds upon the collaborative development of the data processing and analysis software for the \acrshort{ctao}, as well as established methods and software packages in gamma-ray astronomy. To distinguish the individual contributions of the author from these collaborative efforts, the principal technical, methodological, and scientific contributions of this thesis are summarized below.
+
+\begin{itemize}[leftmargin=*, topsep=0.5\baselineskip, itemsep=0.25\baselineskip]
+  \item \textbf{Development of the analysis workflow \texttt{sandsnake\_dpps} (\autoref{sec:sandsnake_dpps}).}\\
+    Design and implementation of a modular, Snakemake-based research and development workflow integrating the individual \texttt{ctapipe} processing stages into an automated and reproducible analysis chain. The development includes a configuration layer, a provider system for reusing intermediate data products, a plugin architecture, and support for distributed execution. The workflow enables systematic performance studies and the end-to-end validation of newly developed analysis components.
+
+  \item \textbf{Implementation and validation of image-cleaning methods\\
+    (\autoref{sec:image_cleaning_and_parameterization} and \autoref{sec:ssdpps:image_processing}).}\\
+    Transfer of the image-cleaning strategy employed in the \acrshort{lst}-1 analysis framework \texttt{lstchain} to \texttt{ctapipe} through the implementation of the configurable \texttt{NSBImageCleaner}. Its integration into the complete analysis chain and comparison with conventional tail-cuts cleaning provide an evaluation of its impact on the final instrument sensitivity.
+
+  \item \textbf{Development and evaluation of stereoscopic direction-reconstruction methods\\
+    (\autoref{sec:ssdpps:stereo_reconstruction}).}\\
+    Implementation and generalization of the \texttt{StereoDispCombiner} based on previously established DISP combination methods, including an additional selection criterion for poorly constrained stereo geometries. Development of two exploratory clustering-based stereo combiners using existing \texttt{scikit-learn} algorithms and systematic evaluation of their reconstruction performance and impact on sensitivity.
+
+  \item \textbf{Validation of the \texttt{ctapipe}-based analysis chain (\autoref{sec:ssdpps:event_reconstruction}--\autoref{sec:ssdpps:cuts_irf_generation}).}\\
+    Integration, configuration, and end-to-end testing of the collaboratively developed machine-learning reconstruction, event-selection optimization, and \acrshort{irf} generation tools provided by \texttt{ctapipe} and \texttt{pyirf}. These studies contributed to the identification of implementation errors and incompatibilities during the ongoing development of the common \acrshort{ctao} analysis software.
+
+  \item \textbf{Performance and sensitivity study of \acrshort{ctao}-North (\autoref{sec:ssdpps:cuts_irf_generation}--\autoref{sec:sens_discussion}).}\\
+    Calculation and systematic comparison of \acrshortpl{irf} and differential point-source sensitivities for the complete northern Alpha array and four intermediate array configurations using centrally produced and preprocessed PROD6 \acrshort{mc} simulations. The study quantifies the performance gains during the staged construction of \acrshort{ctao}-North and benchmarks the \texttt{ctapipe}-based analysis against \texttt{Eventdisplay} and the \acrshort{ctao} performance requirements.
+
+  \item \textbf{Development and application of a catalog-based source detectability analysis (\autoref{chap:detectability_study}).}\\
+    Design and implementation of a dedicated \texttt{sandsnake\_dpps} plugin combining Fermi-\acrshort{lat} catalog information, population-based redshift scenarios, source visibility, and the derived \acrshortpl{irf}. Building upon the existing spectral modeling and statistical functionality of \texttt{Gammapy}, the analysis estimates source-specific detection significances and required observation times for the investigated array configurations, providing a reproducible basis for the identification of potential early-science targets.
+\end{itemize}

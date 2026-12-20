@@ -1,0 +1,388 @@
+\appendix
+\addtocontents{toc}{\protect\setcounter{tocdepth}{1}}
+
+\chapter{Appendix}
+\renewcommand*{\thesection}{A.\arabic{section}}
+\renewcommand*{\thefigure}{A.\arabic{figure}}
+\renewcommand*{\thetable}{A.\arabic{table}}
+\raggedbottom
+\captionsetup{hypcap=false}
+
+\section{Reproducing this Work}
+\label{app:reproducibility}
+\begingroup
+\setlength{\parindent}{0pt}
+
+Reproducing this work requires access to the centrally preprocessed PROD6 \glsentryshort{dl}1 data on CephFS, mounted on \nolinkurl{vollmond.app.physik.tu-dortmund.de} and \nolinkurl{phobos.app.physik.tu-dortmund.de}, at
+\begin{center}
+  \path{/cephfs/projects/cta/simulations/v0.23.1/PROD6/LaPalma/dl1}
+\end{center}
+The default Snakemake profile and thesis configurations in \texttt{sandsnake\_dpps} are set up for \texttt{vollmond}. Paths and resource settings may need adjustment on other hosts.
+
+Clone the thesis repository\footnote{\url{https://github.com/Hckjs/phd_thesis}} recursively to include its submodules, including the \texttt{sandsnake\_dpps} analysis pipeline.
+\begin{lstlisting}[style=shellcommands]
+> git clone --recurse-submodules https://github.com/Hckjs/phd_thesis.git
+> cd phd_thesis
+\end{lstlisting}
+
+Install Conda and Mamba, for example via Miniconda on Linux (x86\_64):
+\begin{lstlisting}[style=shellcommands]
+> curl -LO https://repo.anaconda.com/miniconda/Miniconda3-latest-Linux-x86_64.sh
+> bash Miniconda3-latest-Linux-x86_64.sh -b -p "$HOME/miniconda3"
+> source "$HOME/miniconda3/etc/profile.d/conda.sh"
+> conda install -n base -c conda-forge mamba
+\end{lstlisting}
+From the repository root, create the thesis and Snakemake environments:
+\begin{lstlisting}[style=shellcommands]
+> conda env create -f environment.yaml
+> conda env create -f thesis/data/sandsnake_dpps/environment.yml
+\end{lstlisting}
+The environments are named \texttt{thesis} and \texttt{ssdpps}, respectively. Snakemake creates its rule-specific environments automatically. Document generation also requires Mamba for the figure subprojects, GNU Make and TeX Live 2025\footnote{\url{https://www.tug.org/texlive/}}; installation instructions are provided by the PeP et al.\ Toolbox Workshop\footnote{\url{https://toolbox.pep-dortmund.org/en/install/linux/}}.
+
+On the server, run the analysis and build the thesis with
+\begin{lstlisting}[style=shellcommands]
+> cd thesis
+> make
+\end{lstlisting}
+The Makefile runs the analysis in the \texttt{ssdpps} environment, then generates the figures, tables and thesis PDF in the \texttt{thesis} environment. The two stages can also be executed separately with \texttt{make ssdpps} and \texttt{make thesis}, respectively. The PDF is generated at \path{build/phd_jhackfeld.pdf}.
+
+\endgroup
+
+% Keep plots in place so that headings and their first plot share a page.
+\newcommand{\appendixplotpage}[4][\textwidth]{%
+  \begin{figure}[H]
+    \centering
+    \includegraphics[
+      page=#3,
+      width=#1,
+      height=0.78\textheight,
+      keepaspectratio
+    ]{#2}
+    \caption{#4}
+  \end{figure}%
+}
+
+\newcommand{\appendixenergyplots}[3]{%
+  \subsubsection{#3}
+  \appendixplotpage
+    {build/plots/#1_energy_performances.pdf}{1}
+    {Energy-migration matrix for the #2 configuration under south-pointing observations.}%
+  \appendixplotpage
+    {build/plots/#1_energy_performances.pdf}{2}
+    {Energy bias for the #2 configuration under south-pointing observations.}%
+  \appendixplotpage
+    {build/plots/#1_energy_performances.pdf}{3}
+    {Energy resolution for the #2 configuration under south-pointing observations.}%
+  \appendixplotpage
+    {build/plots/#1_energy_performances.pdf}{4}
+    {Feature importances of the \acrshort{lst} energy regressor for the #2 configuration.}%
+}
+
+\newcommand{\appendixparticleplots}[3]{%
+  \subsubsection{#3}
+  \appendixplotpage
+    {build/plots/#1_particle_type_performances.pdf}{1}
+    {Telescope-wise gammaness distributions for the #2 configuration under south-pointing observations.}%
+  \appendixplotpage[0.5\textwidth]
+    {build/plots/#1_particle_type_performances.pdf}{2}
+    {\acrshort{roc} curves of the telescope-wise particle classifiers for the #2 configuration under south-pointing observations.}%
+  \appendixplotpage
+    {build/plots/#1_particle_type_performances.pdf}{3}
+    {Feature importances of the \acrshort{lst} particle classifier for the #2 configuration.}%
+}
+
+\newcommand{\appendixdispplots}[3]{%
+  \subsubsection{#3}
+  \appendixplotpage
+    {build/plots/#1_disp_performances.pdf}{1}
+    {Telescope-wise DISP-reconstruction performance for the #2 configuration under south-pointing observations.}%
+  \appendixplotpage
+    {build/plots/#1_disp_performances.pdf}{2}
+    {Telescope-wise $\theta^2$ distributions for the #2 configuration under south-pointing observations.}%
+  \appendixplotpage
+    {build/plots/#1_disp_performances.pdf}{3}
+    {Telescope-wise reconstructed \gls{fov} directions for the #2 configuration under south-pointing observations.}%
+  \appendixplotpage
+    {build/plots/#1_disp_performances.pdf}{4}
+    {Feature importances of the \acrshort{lst} DISP regressor for the #2 configuration.}%
+  \appendixplotpage
+    {build/plots/#1_disp_performances.pdf}{5}
+    {Feature importances of the \acrshort{lst} DISP-sign classifier for the #2 configuration.}%
+}
+
+\clearpage
+\section{\glsentryshort{ctao}-South Alpha Array Layout}\label{apx:}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth,height=0.68\textheight,keepaspectratio]{images/CTAO_south_alpha_layout.png}
+  \caption{Layout of the \acrshort{ctao}-South Alpha array near Paranal in the Atacama Desert (Chile). The figure shows the planned positions of the \acrshortpl{mst} and \acrshortpl{sst}, together with the \acrshort{ctao} operations and calibration infrastructure and the atmospheric monitoring instruments. It also includes the prepared positions for four future \acrshortpl{lst} and three additional \acrshortpl{sst}~\cite{ctao_site_south}.}
+  \label{fig:ctao_south_alpha_layout}
+\end{figure}
+
+\clearpage
+\section{Analysis Configurations}
+\label{app:analysis_configurations}
+
+The following configurations document the principal \texttt{ctapipe} processing steps used for the full-array analysis. Where no analysis-specific override exists, \texttt{sandsnake\_dpps} uses the corresponding default configuration from its core workflow.
+
+Both the central PROD6 \glsentryshort{dl}1 preprocessing configuration and the image-processing configuration are used with \texttt{ctapipe-process}. The model-training configuration is shared by \texttt{ctapipe-train-energy-regressor}, \texttt{ctapipe-train-disp-reconstructor}, and \texttt{ctapipe-train-particle-classifier}. The event-selection optimization configuration is used with \texttt{ctapipe-optimize-event-selection}, while the \glsentryshort{irf} configuration is used with \texttt{ctapipe-compute-irf}.
+
+\yamlconfiglisting
+  {Central PROD6 \glsentryshort{dl}1 Preprocessing Configuration}
+  {app:config:central_preprocessing}
+  {build/configs/central_prod6_dl1_preprocessing.yml}
+
+\yamlconfiglisting
+  {Image Processing Configuration}
+  {app:config:process}
+  {build/configs/process.yml}
+
+\yamlconfiglisting
+  {Machine-Learning Model Training Configuration}
+  {app:config:train_models}
+  {build/configs/train_models.yml}
+
+\yamlconfiglisting
+  {Event-Selection Optimization Configuration}
+  {app:config:optimize_cuts}
+  {build/configs/optimize_cuts.yml}
+
+\yamlconfiglisting
+  {\glsentryshort{irf} Configuration}
+  {app:config:compute_irf}
+  {build/configs/compute_irf.yml}
+
+\clearpage
+\section{Supplementary Performance and Detectability Results}
+\label{app:rf_subarray_performance}
+
+This section collects supplementary reconstruction-performance plots, optimized event-selection cuts, and observation-time distributions. The first three subsections show the telescope-wise reconstruction performance for the four intermediate array configurations. The corresponding results for the full northern Alpha array are discussed in \autoref{sec:ssdpps:event_reconstruction}.
+
+\subsection{Energy Reconstruction}
+\label{app:rf_energy_subarrays}
+
+\appendixenergyplots{lst_4_mst_1}{four \acrshortpl{lst} and one \acrshort{mst}}{4 \glsentryshortpl{lst} and 1 \glsentryshort{mst}}
+\appendixplotpage
+  {build/plots/lst_4_mst_1_energy_performances.pdf}{5}
+  {Feature importances of the \acrshort{mst} energy regressor for the four-\acrshort{lst}-and-one-\acrshort{mst} configuration.}
+\FloatBarrier
+
+\appendixenergyplots{lst_4_mst_0}{four \acrshortpl{lst}}{4 \glsentryshortpl{lst}}
+\FloatBarrier
+
+\appendixenergyplots{lst_3_mst_0}{three \acrshortpl{lst}}{3 \glsentryshortpl{lst}}
+\FloatBarrier
+
+\appendixenergyplots{lst_2_mst_0}{two \acrshortpl{lst}}{2 \glsentryshortpl{lst}}
+\FloatBarrier
+
+\subsection{Particle Classification}
+\label{app:rf_particle_subarrays}
+
+\appendixparticleplots{lst_4_mst_1}{four \acrshortpl{lst} and one \acrshort{mst}}{4 \glsentryshortpl{lst} and 1 \glsentryshort{mst}}
+\appendixplotpage
+  {build/plots/lst_4_mst_1_particle_type_performances.pdf}{4}
+  {Feature importances of the \acrshort{mst} particle classifier for the four-\acrshort{lst}-and-one-\acrshort{mst} configuration.}
+\FloatBarrier
+
+\appendixparticleplots{lst_4_mst_0}{four \acrshortpl{lst}}{4 \glsentryshortpl{lst}}
+\FloatBarrier
+
+\appendixparticleplots{lst_3_mst_0}{three \acrshortpl{lst}}{3 \glsentryshortpl{lst}}
+\FloatBarrier
+
+\appendixparticleplots{lst_2_mst_0}{two \acrshortpl{lst}}{2 \glsentryshortpl{lst}}
+\FloatBarrier
+
+\subsection{DISP Reconstruction}
+\label{app:rf_disp_subarrays}
+
+\appendixdispplots{lst_4_mst_1}{four \acrshortpl{lst} and one \acrshort{mst}}{4 \glsentryshortpl{lst} and 1 \glsentryshort{mst}}
+\appendixplotpage
+  {build/plots/lst_4_mst_1_disp_performances.pdf}{6}
+  {Feature importances of the \acrshort{mst} DISP regressor for the four-\acrshort{lst}-and-one-\acrshort{mst} configuration.}
+\appendixplotpage
+  {build/plots/lst_4_mst_1_disp_performances.pdf}{7}
+  {Feature importances of the \acrshort{mst} DISP-sign classifier for the four-\acrshort{lst}-and-one-\acrshort{mst} configuration.}
+\FloatBarrier
+
+\appendixdispplots{lst_4_mst_0}{four \acrshortpl{lst}}{4 \glsentryshortpl{lst}}
+\FloatBarrier
+
+\appendixdispplots{lst_3_mst_0}{three \acrshortpl{lst}}{3 \glsentryshortpl{lst}}
+\FloatBarrier
+
+\appendixdispplots{lst_2_mst_0}{two \acrshortpl{lst}}{2 \glsentryshortpl{lst}}
+
+\clearpage
+\subsection{Optimized Event-Selection Cuts}
+\label{app:optimized_event_selection_cuts}
+
+The following figures show the optimized multiplicity, directional, and gammaness cuts discussed in \autoref{sec:ssdpps:cuts_irf_generation}. For each quantity, the full-array results for northward and southward pointing are compared, together with the results for the investigated subarray configurations under south-pointing observations.
+
+\begin{figure}[H]
+    \centering
+
+    \includegraphics[
+        page=1,
+        width=\linewidth,
+        height=0.29\textheight,
+        keepaspectratio
+    ]{build/plots/cuts_azimuth_comparison.pdf}
+
+    \includegraphics[
+        page=1,
+        width=\linewidth,
+        height=0.29\textheight,
+        keepaspectratio
+    ]{build/plots/cuts_subarray_comparison.pdf}
+
+    \caption{
+        Optimized minimum event multiplicity as a function of reconstructed
+        energy.
+        The top panel compares northward and southward pointing for the full
+        northern array, while the bottom panel compares the investigated
+        northern subarray configurations under south-pointing observations.
+        In the top panel, horizontal segments indicate the cut value in each
+        reconstructed-energy bin. In the bottom panel, each row represents an
+        array configuration, and the color of each cell indicates the minimum
+        telescope multiplicity required in the corresponding energy bin.
+    }
+    \label{fig:optimized_multiplicity_cuts}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+
+    \includegraphics[
+        page=2,
+        width=\linewidth,
+        height=0.29\textheight,
+        keepaspectratio
+    ]{build/plots/cuts_azimuth_comparison.pdf}
+
+    \includegraphics[
+        page=2,
+        width=\linewidth,
+        height=0.29\textheight,
+        keepaspectratio
+    ]{build/plots/cuts_subarray_comparison.pdf}
+
+    \caption{
+        Optimized directional cut as a function of reconstructed energy.
+        The top panel compares northward and southward pointing for the full
+        northern array, while the bottom panel compares the investigated
+        northern subarray configurations under south-pointing observations.
+        Smaller values correspond to a more restrictive selection around the
+        assumed point-source position.
+        The horizontal segments indicate the cut value applied within each
+        reconstructed-energy bin.
+    }
+    \label{fig:optimized_theta_cuts}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+
+    \includegraphics[
+        page=3,
+        width=\linewidth,
+        height=0.29\textheight,
+        keepaspectratio
+    ]{build/plots/cuts_azimuth_comparison.pdf}
+
+    \includegraphics[
+        page=3,
+        width=\linewidth,
+        height=0.29\textheight,
+        keepaspectratio
+    ]{build/plots/cuts_subarray_comparison.pdf}
+
+    \caption{
+        Optimized gammaness cut as a function of reconstructed energy.
+        The top panel compares northward and southward pointing for the full
+        northern array, while the bottom panel compares the investigated
+        northern subarray configurations under south-pointing observations.
+        Larger values correspond to a more restrictive gamma--hadron
+        separation.
+        The horizontal segments indicate the cut value applied within each
+        reconstructed-energy bin.
+    }
+    \label{fig:optimized_gammaness_cuts}
+\end{figure}
+
+\clearpage
+\subsection{Observation-Time Distributions}
+\label{app:fermi_obstime_histograms}
+
+The following figure complements \autoref{fig:fermi_obstime_histograms} with the two remaining investigated array configurations.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{build/plots/fermi_obstime_histograms_appendix.pdf}
+  \caption[
+    Expected observation times for intermediate array configurations
+  ]{
+    Distributions of the expected observation time required for a $5\sigma$ detection for three \acrshortpl{lst} (top) and four \acrshortpl{lst} plus one \acrshort{mst} (bottom). Each panel compares the \acrshort{4fgl}, \acrshort{3fhl}, and \acrshort{4fhl} source populations, including only successfully analyzed sources. For sources without a measured redshift for which a redshift prior is available, the median-redshift scenario is used. Observation times are obtained from the \SI{50}{\hour} Asimov significance using \autoref{eq:fermi_obstime_5sigma} and shown in logarithmic bins between \SI{0.01}{\hour} and \SI{100}{\hour}.
+  }
+  \label{fig:fermi_obstime_histograms_appendix}
+\end{figure}
+
+\clearpage
+\section{Sky Distribution of Detectable \glsentryshort{3fhl} Sources}
+\label{app:fermi_detectable_skymaps}
+
+The following figure complements the \glsentryshort{4fhl} and \glsentryshort{4fgl} sky maps in \autoref{fig:fermi_detectable_skymaps} with the corresponding distribution for \glsentryshort{3fhl} sources.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{build/plots/fermi_detectable_skymap_3fhl.pdf}
+
+  \caption[
+    Sky distribution of detectable \glsentryshort{3fhl} sources
+  ]{
+    Galactic-coordinate sky distribution of \acrshort{3fhl} sources
+    for which the full northern array is expected to reach a
+    $5\sigma$ detection within \SI{50}{\hour}.
+    The marker category indicates the smallest investigated array
+    configuration that also reaches the detection threshold.
+    The shaded region indicates the geometrical sky region
+    accessible from the northern site at zenith distances below
+    \SI{30}{\degree}.
+  }
+  \label{fig:fermi_3fhl_skymap}
+\end{figure}
+
+
+\clearpage
+% Prepend a portrait heading after rotating the first table page. This shifts
+% that page's table down without changing its rows or the continuation pages.
+\newsavebox{\appendixlandscapeheading}
+\makeatletter
+\newcommand{\appendixlandscapesection}[2]{%
+  \setbox\appendixlandscapeheading=\vbox{%
+    \hsize=\textwidth
+    \linewidth=\hsize
+    \columnwidth=\hsize
+    \section{#1}\label{#2}%
+  }%
+  \AddToHookNext{env/landscape/begin}{\sectionmark{#1}}%
+  \AddToHookNext{cmd/LS@rot/after}{%
+    \setbox\@outputbox=\vbox{%
+      \box\appendixlandscapeheading
+      \nointerlineskip
+      \box\@outputbox
+    }%
+  }%
+}
+\makeatother
+
+\appendixlandscapesection{Fermi-\glsentryshort{lat} Source Candidates}{app:fermi_sources}
+\input{build/tables/fermi_candidate_sources.tex}
+
+\clearpage
+\appendixlandscapesection{Fermi-\glsentryshort{lat} Sources Matched to TeVCat}{app:fermi_excluded_sources}
+\input{build/tables/fermi_excluded_sources.tex}
+
+

@@ -1,0 +1,146 @@
+\begingroup
+% CTAO palette
+\definecolor{GalaxyBlue}{HTML}{00004A}
+\definecolor{InterstellarIndigo}{HTML}{00009C}
+\definecolor{MoonGray}{HTML}{F5F5F5}
+\definecolor{HeaderBlue}{HTML}{EAF1FA}
+
+% Pages 1--3 contain R0, R1, and DL0, respectively.
+\newcommand{\WaveformsFile}{build/plots/pixel_waveforms.pdf}
+% Page 1: reduced selection; page 2: cleaned camera images.
+\newcommand{\CameraImagesFile}{build/plots/dataflow_camera_images.pdf}
+% The bottom tables are typeset directly in LaTeX (no external PDFs).
+% Adjust fonts, colors, rules, and spacing here.
+\newcommand{\DataTableHeaderFont}{\rmfamily\bfseries\fontsize{7.4}{8.7}\selectfont}
+\newcommand{\DataTableBodyFont}{\ttfamily\fontsize{7.2}{9.1}\selectfont}
+\newcommand{\DataTableHeader}[2]{%
+  {\DataTableHeaderFont\shortstack[c]{#1\\{\fontsize{6.8}{7.5}\selectfont #2}}}%
+}
+\newcommand{\DLonebTable}{%
+  \begingroup
+  \setlength{\tabcolsep}{0.75pt}%
+  \setlength{\arrayrulewidth}{0.45pt}%
+  \renewcommand{\arraystretch}{1.10}%
+  \color{GalaxyBlue}%
+  \DataTableBodyFont
+  \begin{tabular*}{6.32cm}{@{\extracolsep{\fill}}ccccc@{}}
+    % Set inside the table so colortbl restores the previous rule color.
+    \arrayrulecolor{ctaoCosmicAzure!75}%
+    \hline
+    \DataTableHeader{event\_id}{} &
+    \DataTableHeader{width}{[deg]} &
+    \DataTableHeader{length}{[deg]} &
+    \DataTableHeader{\textellipsis}{} &
+    \DataTableHeader{size}{[\glsentryshort{pe}]} \\
+    \hline
+    0 & 0.15 & 0.52 & \textellipsis & 1253.1 \\
+    2 & 0.05 & 0.12 & \textellipsis & 321.3 \\
+    5 & 0.08 & 0.19 & \textellipsis & 512.7 \\
+    \hline
+  \end{tabular*}%
+  \endgroup
+}
+\newcommand{\DLtwoTable}{%
+  \begingroup
+  \setlength{\tabcolsep}{0.75pt}%
+  \setlength{\arrayrulewidth}{0.45pt}%
+  \renewcommand{\arraystretch}{1.10}%
+  \color{GalaxyBlue}%
+  \DataTableBodyFont
+  \begin{tabular*}{6.32cm}{@{\extracolsep{\fill}}cccccc@{}}
+    \arrayrulecolor{ctaoCosmicAzure!75}%
+    \hline
+    \DataTableHeader{event\_id}{} &
+    \DataTableHeader{energy}{[TeV]} &
+    \DataTableHeader{gammaness}{} &
+    \DataTableHeader{alt}{[deg]} &
+    \DataTableHeader{az}{[deg]} &
+    \DataTableHeader{time}{[MJD]} \\
+    \hline
+    0 & 1.50 & 0.82 & 83.6 & 22.1 & 59024.63123 \\
+    2 & 0.40 & 0.73 & 83.5 & 21.9 & 59024.64183 \\
+    5 & 0.68 & 0.92 & 83.7 & 22.0 & 59024.67093 \\
+    \hline
+  \end{tabular*}%
+  \endgroup
+}
+
+% Select the corresponding page of the generated waveform PDF.
+\newcommand{\WaveformPanel}[1]{%
+  \includegraphics[page=#1,width=3.85cm,height=1.70cm,keepaspectratio]{\WaveformsFile}%
+}
+
+\begin{tikzpicture}[
+  x=1cm,y=1cm,
+  flow/.style={draw=ctaoCosmicAzure, line width=1.2pt,
+    -{Stealth[length=2.9mm,width=2.1mm]}, line cap=round},
+  flowlabel/.style={font=\sffamily\bfseries\fontsize{8}{9.3}\selectfont,
+    text=GalaxyBlue,align=center,inner sep=1pt},
+  level/.style={circle,draw=GalaxyBlue,fill=white,line width=0.95pt,
+    minimum size=10.5mm,inner sep=0pt,
+    font=\sffamily\bfseries\fontsize{9}{10}\selectfont,
+    text=GalaxyBlue},
+  tableframe/.style={draw=ctaoCosmicAzure,line width=0.7pt,
+    rounded corners=2.5pt}
+]
+% Fixed canvas size (in cm) so positions are independent of image dimensions.
+\path[use as bounding box] (0,0.15) rectangle (16,9.1);
+
+% ---------- Upper row: R0 -> R1 -> DL0 ----------
+\node[inner sep=0pt] at (2.10,7.88)
+  {\WaveformPanel{1}};
+\node[inner sep=0pt] at (7.65,7.88)
+  {\WaveformPanel{2}};
+\node[inner sep=0pt] at (13.75,7.88)
+  {\WaveformPanel{3}};
+
+\draw[flow] (4.30,7.83) -- (5.40,7.83);
+\node[flowlabel,anchor=south] at (4.85,8.09) {Calibration};
+
+\draw[flow] (9.85,7.83) -- (11.30,7.83);
+\node[flowlabel,anchor=south] at (10.57,8.08)
+  {Data Volume\\Reduction};
+
+% DL0 -> DL1a raw camera pair (right-hand middle panel)
+\draw[flow] (14.15,6.93) -- (14.15,6.27);
+\node[flowlabel,anchor=east] at (13.97,6.56) {Pulse Extraction};
+
+% ---------- Middle row: raw camera (right) -> cleaned camera (left) ----------
+\node[inner sep=0pt] at (3.40,4.73)
+  {\includegraphics[page=2,width=6.55cm,height=3.05cm,keepaspectratio]{\CameraImagesFile}};
+\node[inner sep=0pt] at (12.58,4.73)
+  {\includegraphics[page=1,width=6.55cm,height=3.05cm,keepaspectratio]{\CameraImagesFile}};
+
+% Cleaning direction reversed, as requested.
+\draw[flow] (9.16,4.63) -- (6.82,4.63);
+\node[flowlabel,anchor=south] at (7.99,4.92) {Image Cleaning};
+
+% Cleaned camera -> DL1b, now on the LEFT.
+\draw[flow] (3.40,3.13) -- (3.40,2.42);
+\node[flowlabel,anchor=west] at (3.73,2.76) {Parameterization};
+
+% ---------- Bottom row: DL1b (left) -> DL2 (right) ----------
+% The tinted header backgrounds span each table continuously.
+\fill[HeaderBlue] (0.35,1.43) rectangle (6.63,2.06);
+\fill[HeaderBlue] (9.35,1.43) rectangle (15.69,2.06);
+% The rounded boxes belong to TikZ; the table contents are native LaTeX.
+\draw[tableframe] (0.15,0.22) rectangle (6.83,2.22);
+\draw[tableframe] (9.18,0.22) rectangle (15.85,2.22);
+
+\node[inner sep=0pt] at (3.49,1.21) {\DLonebTable};
+\node[inner sep=0pt] at (12.52,1.21) {\DLtwoTable};
+
+\draw[flow] (7.05,1.12) -- (8.96,1.12);
+\node[flowlabel,anchor=south] at (8.00,1.45) {Reconstruction};
+
+% ---------- Stage identifiers: LAST = always in the foreground ----------
+\node[level] at (0.79,8.55) {R0};
+\node[level] at (6.24,8.55) {R1};
+\node[level] at (12.35,8.55) {DL0};
+\node[level] at (7.99,5.82) {DL1a};
+\node[level] at (0.70,2.55) {DL1b};
+\node[level] at (9.70,2.55) {DL2};
+
+\end{tikzpicture}
+
+\endgroup

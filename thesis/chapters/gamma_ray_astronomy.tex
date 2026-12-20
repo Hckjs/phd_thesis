@@ -1,0 +1,412 @@
+\chapter{Gamma-Ray Astronomy in the Context of Astroparticle Physics}\label{chap:gamma-ray}
+
+The last decades have fundamentally transformed observational astronomy. Continuous advances in detector technologies, telescope design, data acquisition, and analysis methods have made it possible to study the Universe with increasing sensitivity and resolution across the entire electromagnetic spectrum, from radio wavelengths to the highest-energy gamma rays. With the first detection of high-energy astrophysical neutrinos in 2013~\cite{birth_neutrino} and the first direct observation of gravitational waves in 2015~\cite{gravitational_waves}, additional observational windows have opened that provide information fundamentally different from electromagnetic radiation. Combining these messengers with observations across different wavelength regimes provides complementary views of the same astrophysical systems and brings astronomy increasingly closer to a comprehensive multiwavelength and multi-messenger picture of the Universe.
+
+A major challenge is therefore no longer only to obtain observations through increasingly sensitive instruments, but also to combine the different pieces of information into a consistent physical picture. This applies not only to the final high-level science products. Modern astrophysical experiments increasingly rely on common analysis concepts, open software frameworks, standardized data formats, reproducible processing chains, and interfaces that allow data products from different instruments to be analyzed with the same tools. The connection between experiments consequently already begins at the level of data processing and software and provides an important foundation for combined multi-instrument and multi-messenger analyses.
+
+The following sections first give a general introduction to the astrophysical context of this thesis, beginning with the different cosmic messengers and the complementary information carried by electromagnetic radiation, neutrinos, gravitational waves, and charged cosmic rays in \autoref{sec:messengers}. Particular emphasis is placed on the electromagnetic spectrum and representative all-sky surveys, which illustrate how different wavelength regimes trace different physical components and processes of the Universe. \autoref{sec:sources} then introduces several of the most important source classes of \gls{vhe} gamma rays and the leptonic and hadronic processes responsible for their emission. Since the radiation observed at Earth is not necessarily identical to that emitted at the source, the propagation and attenuation of gamma rays through interstellar and intergalactic radiation fields are discussed in \autoref{sec:propagation}. Finally, \autoref{sec:detection} describes the principal experimental techniques used to observe the high-energy gamma-ray sky, ranging from direct satellite-based measurements to ground-based \glspl{iact} and observatories for \glspl{eas}.
+
+Building on this astrophysical introduction, \autoref{chap:data_analysis} focuses on the reconstruction and analysis of data recorded by the \gls{ctao}. The general organization of the observatory data processing, the different processing systems, and the successive \glspl{dl} from raw camera information to science-ready products are introduced in \autoref{sec:dataflow}. The subsequent sections then follow the low-level analysis chain itself. Starting from the detector calibration in \autoref{sec:calibration}, the camera waveforms are reduced to pixel-wise charge and timing information through pulse extraction in \autoref{sec:pulse_extraction}. Image cleaning and parameterization in \autoref{sec:image_cleaning_and_parameterization} further reduce the camera information to a set of descriptive image parameters, which form the input to the machine-learning-based reconstruction of the primary particle properties described in \autoref{sec:event_reconstruction}. The resulting reconstructed events are subsequently used to derive the \glspl{irf} in \autoref{sec:irfs} and, ultimately, the differential point-source sensitivity introduced in \autoref{sec:sensitivity}. This establishes the complete connection between the detector response and the high-level performance quantities used to characterize a gamma-ray observatory.
+
+Since \gls{ctao} is still under construction, its performance during the transition toward the complete arrays is of particular interest. At the northern site, observations with intermediate configurations of the four \glspl{lst} and the first \glspl{mst} will become possible before the complete Alpha array is available. At the same time, the common \texttt{ctapipe} analysis framework is still being actively extended, while published \gls{ctao} performance estimates have predominantly been obtained with the established \texttt{Eventdisplay} analysis. \autoref{chap:sensitivities} therefore investigates the performance that can be reached with the current \texttt{ctapipe}-based analysis for the northern array and its intermediate configurations using the latest PROD6 \gls{mc} simulations introduced in \autoref{sec:prod6_mc}.
+
+For this purpose, the Snakemake-based analysis package \texttt{sandsnake\_dpps}, developed as part of this thesis and presented in \autoref{sec:sandsnake_dpps}, combines the individual \texttt{ctapipe} processing steps into a reproducible workflow from preprocessed simulated events to \glspl{irf} and differential sensitivities. The workflow is additionally used to integrate and evaluate newly implemented or generalized analysis methods. This includes the image-cleaning studies discussed in \autoref{sec:ssdpps:image_processing} and alternative approaches for the stereoscopic combination of telescope-wise direction estimates investigated in \autoref{sec:ssdpps:stereo_reconstruction}. Their influence is evaluated both directly at the reconstruction level and through the resulting high-level performance. After optimization of the event-selection criteria and generation of the corresponding \glspl{irf} in \autoref{sec:ssdpps:cuts_irf_generation}, the final sensitivities are compared for several intermediate northern array configurations and with the corresponding \texttt{Eventdisplay} performance in \autoref{sec:dpps:sensitivities}. In this way, the study provides both an estimate of the expected performance of the upcoming configurations and a benchmark of the current \texttt{ctapipe}-based analysis chain.
+
+The instrument-level performance obtained from these simulations is finally connected back to the astrophysical source population in \autoref{chap:detectability_study}. Spectral measurements from selected Fermi-\acrshort{lat} catalogs are combined with source visibility, gamma-ray attenuation, and the \glspl{irf} derived in the preceding chapter to extrapolate the measured \si{\GeV} spectra into the energy range accessible to \gls{ctao}. Based on simplified one-dimensional source simulations, expected detection significances and approximate observation times required for a $5\sigma$ detection are derived for the investigated intermediate arrays and the complete northern Alpha configuration. The resulting study is intended as a first-order estimate rather than a source-specific prediction, but illustrates how the improvements in reconstruction and instrumental sensitivity investigated throughout this thesis translate into the potential for detecting gamma-ray sources with the upcoming \gls{ctao}-North array configurations.
+
+\section{Cosmic Messengers}\label{sec:messengers}
+A comprehensive understanding of astrophysical sources requires observations through all available channels by which information can reach Earth. They provide the essential and complementary information needed to construct an accurate physical picture --- not only of the high-energy Universe, but of astrophysical phenomena as a whole. These fundamentally different carriers of information are collectively known as cosmic messengers. Each messenger interacts with matter and fields in its own characteristic way, encodes physical processes in distinct observational signatures, and accesses different spatial and temporal scales. In \autoref{fig:anno_cosmic}, the individual cosmic messengers are shown schematically. These are discussed in more detail in the following.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{images/anno_cosmic_messenger_1/build/cm_overview_grav.png}
+    \caption[Cosmic messengers]{Schematic illustration of \gls{mma}. Astrophysical sources emit electromagnetic radiation (radio to gamma rays), neutrinos, charged cosmic rays (p, $ \alpha $, Fe, …), and gravitational waves. Photons, neutrinos, and gravitational waves propagate essentially undeflected and retain directional and timing information, whereas charged cosmic rays are deflected by intervening magnetic fields, largely isotropizing their arrival directions. The messengers are detected with complementary instruments, including space-based gamma-ray detectors, ground-based observatories, air-shower arrays, neutrino detectors, and gravitational-wave interferometers. Image taken from A. Knierim~\cite{anno_cosmic}.}
+    \label{fig:anno_cosmic}
+\end{figure}
+
+
+\subsection{Neutrinos} 
+Neutrinos (denoted by \textbf{$\nu$}) are electrically neutral fermions with very small but non-zero rest masses~\cite{pdg}. They interact exclusively via the weak interaction and gravitation allowing them to propagate over cosmological distances almost unaffected. As a consequence, neutrinos preserve directional and spectral information from their production sites and can provide a direct view into the innermost regions of astrophysical sources. They are produced in the decays of charged $ \PI^{\pm} $ and $ K^{\pm} $ generated in interactions of accelerated protons and nuclei with ambient gas or photon fields and thus provide a unique access to hadronic acceleration processes~\cite{pdg_review}.
+
+On the other hand, these extremely small cross sections make them exceptionally difficult to detect, requiring detector volumes on the order of cubic kilometers. Current and past large-scale neutrino observatories include \gls{icecube}~\cite{icecube}, \glsentrylong{antares}~\cite{antares}, Super-Kamiokande~\cite{kamio}, and the upcoming \glsentrylong{km3net}~\cite{km3net} and \gls{rnog}~\cite{rnog}. These detectors rely on the observation of secondary charged particles produced in neutrino interactions with matter. As these charged particles traverse a transparent medium such as ice or water, the medium emits Cherenkov radiation, which is subsequently detected by the instruments (e.g. \gls{icecube}). \gls{rnog}, in contrast, detects the radio emission produced by the particle cascades via the Askaryan effect~\cite{rnog}.
+
+The first detection of high-energy astrophysical neutrinos in an all-sky survey was reported by the \gls{icecube} Collaboration in 2013~\cite{birth_neutrino}, marking the birth of neutrino astronomy. These observations revealed a neutrino flux with energies extending into the \si{\peta\electronvolt} range, originating beyond the Solar System. A major breakthrough toward identifying individual neutrino sources was achieved with the detection of the high-energy neutrino event \textbf{\glsentryshort{icecube}-170922A} in spatial and temporal coincidence with a gamma-ray flare from the blazar \textbf{TXS 0506+056}~\cite{txs_icecube}. Subsequent \gls{icecube} measurements indicate that the overall neutrino flux is dominated by extragalactic sources, such as active galaxies, while also providing evidence for an additional, subdominant neutrino component emitted along the plane of the Milky Way (see \autoref{fig:anno_milky}), consistent with the production via interactions of cosmic rays with the diffuse gas in the Galaxy~\cite{galactic_plane_icecube}.
+
+
+\subsection{Gravitational Waves}
+Gravitational waves are propagating perturbations of spacetime that were predicted by Albert Einstein in 1916 as a direct consequence of General Relativity. They are generated by accelerated masses with a time-varying quadrupole moment and propagate at the speed of light. Due to their extremely weak coupling to matter, gravitational waves traverse the Universe almost unattenuated and carry raw information about their sources~\cite{gravitational_waves}.
+
+The first direct detection of gravitational waves was achieved in 2015 by the \gls{ligo} Collaboration, observing a signal originated from the merger of two stellar-mass ($ 36\,M_{\odot} $ and $ 29\,M_{\odot} $) black holes. This discovery marked the beginning of gravitational-wave astronomy and opened a completely new observational window on the Universe~\cite{gravitational_waves}. Since then, dozens of compact binary coalescences have been detected by the \gls{ligo} and Virgo observatories, including mergers of black holes and neutron stars.
+
+A milestone for \gls{mma} was the detection of the binary neutron star merger \textbf{GW170817} \cite{GW170817}. This event was observed both in gravitational waves and across the electromagnetic spectrum, ranging from gamma rays to radio wavelengths. In particular, a short \gls{grb} detected by the \gls{fermi}~\cite{fermi_grb170817a} established a direct link between compact object mergers and short \glspl{grb}. These observations provided new insights into the astrophysics of compact binary systems and \glspl{grb}, dense matter under extreme conditions, the nature of gravitation, and independent tests of cosmology~\cite{GW170817}.
+
+In general, astrophysical sources of gravitational waves include mergers of black holes, neutron stars, and mixed systems, as well as rapidly rotating or deformed neutron stars. Unlike electromagnetic radiation, gravitational waves encode information about the bulk motion of mass and the strong-field regime of gravity. They provide direct access to the masses, spins, and orbital dynamics of compact objects and allow for precision tests of General Relativity under extreme conditions~\cite{gwtc_3}~\cite{test_gr_gw}.
+
+Gravitational-wave detectors like Virgo, \gls{ligo}, and \glsentrylong{kagra} operate as large-scale laser interferometers that measure changes in the relative lengths of orthogonal arms caused by passing gravitational waves. The current network of ground-based detectors is sensitive to frequencies from a few tens to several thousand \si{\Hz}~\cite{ligo_sens,virgo_sens}, corresponding mainly to stellar-mass compact objects. Future detectors, such as the space-based observatory \glsentrylong{lisa}, will extend gravitational-wave observations to much lower frequencies and enable the study of \gls{smbh} mergers and compact binaries in the Milky Way~\cite{lisa_website}.
+
+Within the context of \gls{mma}, gravitational waves play a central role as triggers for follow-up observations. Their detection enables targeted searches for electromagnetic and neutrino counterparts and provides a complementary view of the most energetic and dynamic processes in the Universe.
+
+
+\subsection{Cosmic Rays}
+Cosmic rays were first discovered by Victor Hess during balloon experiments in 1912~\cite{hess1912}. Despite their historical name, cosmic rays are not electromagnetic radiation but consist of charged particles. Approximately $87\%$ of cosmic rays are protons and about $12\%$ are helium nuclei. The remaining fraction consists of heavier nuclei as well as a small contribution from electrons and positrons~\cite{pdg_review}.
+
+As charged particles, cosmic rays are strongly deflected by magnetic fields, which largely erases their directional information before reaching Earth. This prevents a direct association with their sources over most of the energy range. Nevertheless, the measured energy spectrum, composition, and anisotropy provide stringent constraints on acceleration mechanisms, source classes, and propagation effects in magnetic fields. Cosmic rays therefore represent a key messenger for studying non-thermal processes in the Universe, even though their arrival directions are mostly isotropic~\cite{phd_alicia}.
+
+The differential energy spectrum of cosmic rays extends over more than ten orders of magnitude in energy, from below \SI{1}{\GeV} up to beyond $\SI{e11}{\GeV}$, and follows an approximate power-law behavior $ \mathrm{d}N/\mathrm{d}E \propto E^{-\Gamma} $ with the spectral index $ \Gamma $. Deviations from a simple power law, however, reveal important physical transitions shown in the all-particle spectrum in \autoref{fig:all_particle_spectrum}, which remain not fully understood. One of the most prominent features is the so-called \emph{knee}, located at energies of \SIrange{e6}{e7}{\GeV}. At this point, the spectral index steepens from approximately $ 2.7 $ to $ 3.1 $~\cite{funk-gamma}. One possible interpretation of the knee is that it reflects the maximum energy achievable in typical Galactic accelerators, such as \glspl{snr}~\cite{knee_models}.
+
+\begin{figure}[!b]
+    \centering
+    \includegraphics[width=\textwidth]{images/all_particle_spectrum.png}
+    \caption[Cosmic ray spectrum]{All-particle cosmic-ray spectrum compiled by the Particle Data Group, shown as $E^{2}\,\mathrm{d}J/\mathrm{d}E$ versus energy. Individual elemental groups and the characteristic features ``knee'', ``second knee,'' and ``ankle'' are indicated; diffuse $\gamma$-ray and $\nu$ backgrounds are shown for comparison~\cite{pdg_review}.}
+    \label{fig:all_particle_spectrum}
+\end{figure}
+
+At higher energies, around \SIrange{e9}{e10}{\GeV}, the spectrum exhibits a flattening known as the \emph{ankle}. Here, the spectral index hardens again to approximately $ 2.5  $ - $ 2.8 $. The ankle is widely interpreted as marking the transition from a dominantly Galactic to an extragalactic cosmic-ray population~\cite{tjus_cosmic_ray_origin}.
+
+At the highest energies, above several \SI{e10}{\GeV}, a strong suppression of the flux is observed. Current measurements are consistent with a combination of an intrinsic maximum energy of the acceleration mechanisms and the \gls{gzk} cutoff, supporting an extragalactic origin in this regime. At energies above the \gls{gzk} threshold, \gls{uhe} protons predominantly interact with photons of the \gls{cmb} via the excitation of the $ \Delta^{+} $ resonance, leading to efficient photo-pion production shown in \autoref{eq:gzk_delta} to \autoref{eq:piplus_decay}~\cite{tjus_cosmic_ray_origin}.
+
+\begin{align}
+p + \gamma_{\mathrm{\glsentryshort{cmb}}} &\rightarrow \Delta^{+}
+\rightarrow
+\begin{cases}
+p + \pi^{0} \\
+n + \pi^{+}
+\end{cases}
+\label{eq:gzk_delta} \\[0.5ex]
+%
+\pi^{0} &\rightarrow \gamma + \gamma
+\label{eq:pi0_decay} \\[0.5ex]
+%
+\pi^{+} &\rightarrow \mu^{+} + \nu_{\mu}
+\rightarrow
+e^{+} + \nu_{e} + \bar{\nu}_{\mu} + \nu_{\mu}
+\label{eq:piplus_decay} \\[0.5ex]
+%
+\pi^{-} &\rightarrow \mu^{-} + \bar{\nu}_{\mu}
+\rightarrow
+e^{-} + \bar{\nu}_{e} + \nu_{\mu} + \bar{\nu}_{\mu}
+\label{eq:piminus_decay}
+\end{align}
+
+
+\subsection{Electromagnetic Radiation}
+Electromagnetic radiation spans over more than twenty orders of magnitude in energy --- from radio to \gls{uhe} gamma rays. Each energy regime probes distinct particle populations as well as emission and acceleration mechanisms. Like neutrinos, photons are electrically neutral and propagate along straight lines, allowing accurate localization of their sources. This makes electromagnetic observations the backbone of astronomical source identification.
+
+However, photons can be absorbed or scattered by interstellar matter, radiation fields, or Earth's atmosphere, limiting the observable energy range for a given instrument. As illustrated in \autoref{fig:anno_milky}, different wavelength bands probe distinct physical processes and emission regions. A comprehensive interpretation of astrophysical sources therefore relies on combining information across the entire electromagnetic spectrum, an approach commonly referred to as \gls{mwa}.
+
+\autoref{fig:anno_milky} shows an all-sky, multi-messenger view of the Milky Way from radio to gamma rays, complemented by a neutrino map. The panels are based on widely used reference surveys in each regime and thus provide representative examples of the dominant emission processes and tracers. In the following, the individual wavelength ranges are briefly introduced together with the underlying physical mechanisms and selected experiments.
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{images/anno_cosmic_messenger_2/build/multi_messenger.pdf}
+  \caption[Multi-Messenger Milky Way]{Multiwavelength view of the Milky Way from radio to gamma rays (and neutrinos), shown as all-sky maps in Galactic coordinates. Each panel traces different physical components of the interstellar medium and source populations. Graphic adapted from A. Knierim~\cite{anno_milky}.}
+  \label{fig:anno_milky}
+\end{figure}
+
+
+\begin{description}
+
+\item[{\SI[mode=text]{408}{\MHz}} Radio Continuum (Haslam)]
+  The \SI{408}{\MHz} all-sky map is dominated by diffuse synchrotron emission from electrons in the Galaxy. It traces synchrotron emissivity and thus magnetic-field structure of the Milky Way, while providing direct information about the distribution and propagation of low-energy cosmic-ray electrons. Discrete sources such as \glspl{snr} contribute locally but do not dominate the diffuse emission. In addition, the Haslam map is widely used as a synchrotron foreground template to remove Galactic contamination in \gls{cmb} data. The survey was constructed by combining observations in the 1960s and 1970s from several large single-dish radio telescopes, including the \SI{76}{\meter} Lovell Telescope at the Jodrell Bank Observatory, the \SI{100}{\meter} Effelsberg Radio Telescope, and the \SI{64}{\meter} dish at the Parkes Observatory~\cite{haslam_origin,haslam_anno}.
+
+\item[H\,\textsc{I} - {\SI[mode=text]{21}{\cm}} Line (\acrshort{lab} Survey)]
+  The \gls{lab} survey maps the distribution of neutral atomic hydrogen via the \SI{21}{\cm} hyperfine transition. It provides line-of-sight kinematic information through Doppler velocities and --- combined with a Galactic rotation model --- constrains Galactic rotation, spiral structure, and large-scale gas distributions~\cite{lab_survey_1,lab_survey_2}. H\,\textsc{I} serves as a key target material for hadronic cosmic-ray interactions producing diffuse gamma-rays via $ \pi^{0} $-decays~\cite{diffuse_gamma_h1}. Observations of the redshifted H\,\textsc{I} \SI{21}{\cm} signal at high redshifts are expected to provide new insights into the end of the Dark Ages, cosmic dawn, and the Epoch of Reionization, in particular into the emergence of the first sources, the thermal evolution of the intergalactic medium, and the progress of reionization~\cite{21cm_cosmo}.
+
+\item[{\SIrange[mode=text]{2.3}{2.7}{\GHz}} Radio Continuum (Effelsberg \& Parkes/\acrshort{spass})]
+  At \SI{2.3}{\GHz} with Parkes' \gls{spass} and \SI{2.7}{\GHz} with Effelsberg, Galactic radio emission is dominated by synchrotron radiation with an increasing contribution from thermal free--free emission at higher frequencies. Polarization measurements from \gls{spass} enable detailed studies of the Galactic magnetic field and Faraday rotation. The Effelsberg data provide high-angular-resolution maps of the Galactic plane, resolving individual \glspl{snr} and H\,\textsc{II} regions. Together, these surveys bridge low-frequency radio observations and microwave data and are essential for disentangling diffuse and discrete radio components in the inner Galaxy~\cite{effelsberg_1,effelsberg_2,effelsberg_3,s_pass}.
+
+\item[CO Molecular Line Emission (Dame et al.)]  
+  The velocity-integrated CO map traces molecular hydrogen via the $^{12}$CO($J=1\!\rightarrow\!0$) transition. Because molecular hydrogen lacks a permanent electric dipole moment and is therefore essentially unobservable in the cold interstellar medium, the low-frequency rotational transitions of CO provide the primary observational tracer of molecular gas. In particular, the $J=1\!\rightarrow\!0$ line at \SI{115}{\GHz} serves as the molecular analog of the \SI{21}{\cm} line of atomic hydrogen, revealing dense molecular clouds and star-forming regions concentrated along the Galactic plane. The survey combines observations from the two identical \SI{1.2}{\m} millimeter-wave telescopes operated by the Harvard–Smithsonian Center for Astrophysics in the northern hemisphere and at the Cerro Tololo Inter-American Observatory in the southern hemisphere, enabling a homogeneous, nearly all-sky coverage of CO emission~\cite{co_survey}.
+
+\item[Infrared (\glsentryshort{iris})]
+  The \gls{iris} maps are a reprocessed version of the all-sky survey performed by \gls{iras}. \gls{iras} observed nearly the entire sky at wavelengths of \SIlist{12;25;60;100}{\micro\meter} using broadband infrared photometers, measuring mainly point sources. At these wavelengths, the emission is dominated by thermal radiation from interstellar dust~\cite{iris}.
+
+\item[Infrared (\glsentryshort{dirbe})]
+  \gls{dirbe} was an instrument onboard the \glsentrylong{cobe}, designed to measure the absolute brightness of the infrared sky. Similar to \gls{iris}, it observed broadband infrared emission dominated by thermal radiation from interstellar dust, but with an emphasis on large angular scales rather than fine spatial structure. The primary scientific objective was the search for an isotropic \glsentrylong{cib} radiation. Secondary objectives include studies of foreground astrophysical sources --- scattered sunlight and thermal radiation from the interplanetary dust, thermal emission from interstellar dust, and Galactic starlight~\cite{dirbe_online}. Compared to \gls{iris}, \gls{dirbe} covered a broader wavelength range (\SIrange{1.25}{240}{\micro\meter}), had a much larger beam size, and provided enhanced absolute intensity calibration, at the expense of angular resolution~\cite{dirbe_1,dirbe_2,dirbe_3,dirbe_4}.
+
+\item[H$\symbfit{\alpha}$ Emission]
+  The composite H$\alpha$ map traces recombination radiation from ionized hydrogen in H\,\textsc{II} regions and diffuse ionized gas, which is essential for studying the warm ionized medium and for modeling Galactic foreground emission. The map combines data from three major surveys: the \glsentrylong{wham}, the \glsentrylong{vtss}, and the \glsentrylong{shassa}. H$\alpha$ maps are widely used to constrain the distribution of ionized gas, to estimate free–free emission, and to support foreground modeling in \gls{cmb} analyses~\cite{h_alpha_map}.
+
+\item[Optical (Gaia)]  
+  The Gaia all-sky survey maps stellar positions, parallaxes, and proper motions for >1 billion sources with unprecedented precision. It provides a detailed view of stellar populations and the structure of the Milky Way. Gaia operates in the optical to near-infrared wavelength range (\SIrange{330}{1050}{\nm}), which is optimal for high-precision astrometry, stellar photometry, and spectroscopy, while also being affected by dust absorption and extinction in dense regions of the interstellar medium~\cite{gaia_dr1,gaia_composition,gaia_mission}.
+
+\item[X-rays (\acrshort{rosat})]
+  The \gls{rosat} all-sky survey primarily mapped diffuse soft X-ray emission (\SIrange{0.1}{2.5}{\keV}~\cite{rosat_online}) from hot (>\SI{e6}{\K}) Galactic plasma, while discrete sources were detected but typically removed or treated as background in analyses. In general, X-ray observations trace thermal emission from shock-heated gas via bremsstrahlung and line emission, as well as non-thermal processes such as synchrotron radiation and inverse Compton scattering by relativistic particles. Typical X-ray sources include \glspl{snr}, the hot interstellar and circumgalactic medium, galaxy clusters, and accreting compact objects such as black holes and neutron stars~\cite{rosat_survey}.
+
+\item[Gamma Rays (Fermi-\acrshort{lat})]
+  Fermi-\gls{lat} provides a window into the non-thermal high-energy gamma-ray sky from below \SI{20}{\MeV} to more than \SI{300}{\GeV}. It detects gamma rays produced by e.g. $ \pi $-decay from cosmic-ray interactions, inverse Compton scattering, and bremsstrahlung of relativistic particles. The survey has revealed thousands of gamma-ray sources, including pulsars, \glspl{snr}, and \glspl{agn}, as well as large-scale diffuse emission from the Milky Way. As an all-sky, high-energy survey, Fermi-\gls{lat} is a cornerstone for studies of cosmic-ray propagation, particle acceleration, and diffuse Galactic and extragalactic gamma-ray emission~\cite{fermi_lat_mission}.
+
+\end{description}
+
+
+\section{Sources of \glsentryshort{vhe} Gamma Rays}\label{sec:sources}
+
+\gls{vhe} gamma rays, typically defined as photons with energies above \SI{100}{\GeV}~\cite{tev_astronomy}, originate from non-thermal processes in astrophysical environments capable of accelerating particles to ultra-relativistic energies. Their detection implies the presence of efficient acceleration mechanisms operating under extreme physical conditions, such as strong shocks and magnetic fields. \gls{vhe} gamma-ray sources therefore trace the most energetic phenomena in the Universe and are closely linked to the long-standing question of the origin of cosmic rays~\cite{funk-gamma}.
+
+In general, \gls{vhe} gamma rays are produced by two broad classes of emission mechanisms: leptonic and hadronic processes\cite{phd_lukas}. 
+
+In \textbf{leptonic} scenarios, relativistic electrons are responsible for the observed gamma-ray emission. Electrons accelerated to high energies emit synchrotron radiation while gyrating in magnetic fields, producing broadband emission that typically spans from radio frequencies up to X-ray energies. The same electron population can further upscatter low-energy photons to gamma-ray energies via inverse Compton scattering. If the target photons are the synchrotron photons produced by the electrons themselves, the process is referred to as \gls{ssc}. Alternatively, inverse Compton scattering on external photon fields, such as radiation from an accretion disk, \gls{blr}, dust torus, or the \gls{cmb}, is known as external Compton scattering. These leptonic models naturally explain the characteristic double-humped \gls{sed} observed in many \gls{vhe} gamma-ray sources, with a low-energy synchrotron peak and a high-energy inverse Compton peak shown in \autoref{fig:ssc_sed_sketch}.
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{build/plots/ssc_sed_sketch.pdf}
+  \caption[\glsentryshort{ssc} \glsentryshort{sed} Sketch]{Schematic one-zone \acrshort{ssc} \acrshort{sed} --- following the approach taken in \cite{funk-gamma}, assuming an electron power law with $ \Gamma_{e} = 2 $ and a synchrotron loss break at $ 10^{12} $ arbitrary units --- showing the characteristic double-hump structure: the low-energy bump is synchrotron emission from relativistic electrons, while the high-energy bump is produced by inverse Compton scattering. The dashed and dotted curves indicate the \acrshort{ssc} and \acrshort{cmb} seed-photon contributions to the inverse Compton component, respectively. The solid curve shows the total (synchrotron + inverse Compton) emission. Energies and fluxes in arbitrary units. Image adapted from R. Dominik~\cite{phd_rune} using code from K. Brügge~\cite{phd-bruegge}.}
+  \label{fig:ssc_sed_sketch}
+\end{figure}
+
+\textbf{Hadronic} models attribute the gamma-ray emission to interactions of accelerated protons and nuclei. In these scenarios, relativistic hadrons interact with ambient gas or photon fields, producing secondary particles through hadronic collisions. The decay of $ \pi^{0} $ generated in these interactions leads to gamma-ray emission, while $ \pi^{\pm} $ decays produce neutrinos and secondary leptons shown in \autoref{eq:pi0_decay} to \autoref{eq:piminus_decay}. As a result, hadronic models establish a direct connection between \gls{vhe} gamma rays, neutrinos, and the acceleration of cosmic rays and are therefore of particular interest in the context of \gls{mma}, as they predict correlated neutrino and gamma-ray signals.
+
+The acceleration of particles to the \gls{vhe}-regime is commonly attributed to diffusive shock acceleration, also known as first-order Fermi acceleration. Fermi's work on acceleration by converging magnetic mirrors~\cite{fermi1954} anticipated the modern theory of diffusive shock acceleration, with seminal contributions by Bell~\cite{bell1978} and Blandford and Ostriker~\cite{blandford_ostriker1978}. This mechanism operates at (magneto-)hydrodynamic shock fronts, such as those found in \glspl{snr} and relativistic jets. Particles gain energy by repeatedly crossing the shock front, where they are scattered back and forth between converging magnetic inhomogeneities. For ultrarelativistic particles at a nonrelativistic shock, the mean fractional energy gain per cycle scales linearly with the shock velocity $v_{\mathrm{sh}}$,
+\begin{equation}
+\left\langle \frac{\Delta E}{E} \right\rangle \propto \frac{v_{\mathrm{sh}}}{c}.
+\end{equation}
+
+Second-order Fermi acceleration, discussed in early work by Fermi~\cite{fermi1949} and Darwin~\cite{darwin1949}, operates via stochastic scattering of particles off magnetic turbulence without a preferred direction, such that energy gains and losses nearly cancel on average. For ultrarelativistic particles and nonrelativistic scattering centers, the mean fractional energy gain per encounter scales quadratically with the characteristic velocity $u$ of the scattering centers,
+\begin{equation}
+  \left\langle \frac{\Delta E}{E} \right\rangle \propto \left( \frac{u}{c} \right)^2 .
+\end{equation}
+At comparable characteristic velocities, this quadratic scaling yields a smaller mean fractional energy gain per encounter than in first-order Fermi acceleration. For a more detailed discussion of both acceleration mechanisms, see e.g. \cite{tjus_cosmic_ray_origin} and references therein.
+
+A wide variety of astrophysical objects have been identified as \gls{vhe} gamma-ray emitters. These include Galactic sources such as \glspl{snr} and \glspl{pwn}, as well as extragalactic sources dominated by \glspl{agn} with relativistic jets aligned close to the line of sight. Transient phenomena, most notably \glspl{grb}, can also produce \gls{vhe} emission on short timescales. TeVCat is an online catalog that compiles \gls{vhe} gamma-ray sources detected by different gamma-ray observatories, providing information on their positions, source classifications, and observational properties~\cite{tevcat}. \autoref{fig:tevcat_sources} shows the sky distribution of the catalog entries and highlights the most common source classes.
+
+In the following subsections, the main classes of \gls{vhe} gamma-ray sources are discussed in more detail. The focus is placed on \glspl{agn}, \glspl{snr}, and transient sources, highlighting their characteristic emission mechanisms, observational signatures, and their role in the broader context of astroparticle physics, \gls{mma}, and \gls{mwa}.
+
+\input{build/plots/tevcat_source_count.tex}
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{build/plots/tevcat_sources.pdf}
+  \caption[TeVCat Sources]{Sky distribution of \tevcatplotcount{} entries from the default and newly announced samples of TeVCat~\cite{tevcat}, shown in Galactic coordinates using a Hammer projection. The three most frequent source classes are highlighted in color.}
+  \label{fig:tevcat_sources}
+\end{figure}
+
+\newpage
+
+\subsection{\glsentrylongpl{agn}}\label{sec:agn}
+
+
+Observations over the past decades provide strong evidence that most --- if not all --- galaxies in the Universe host an \gls{smbh} at their center, with masses ranging from about $10^{6}$ to $10^{10}\,M_\odot$~\cite{phd_ilja}. An \gls{smbh} becomes active when it is fueled by surrounding matter. This material forms an accretion disk and spirals inward due to gravity, converting gravitational energy into thermal and non-thermal radiation. In this process, highly relativistic jets are formed perpendicular to the accretion disk, whose detailed formation, acceleration, and collimation mechanisms remain an active topic of current research. These extreme conditions make \glspl{agn} among the most efficient particle accelerators known and a dominant source class of \gls{vhe} gamma rays. Consequently, \glspl{agn} account for the majority of extragalactic sources detected at TeV energies and constitute roughly one third of the sources listed in the TeVCat~\cite{rel_jets}.
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{images/agn_scheme.png}
+  \caption[Schematic view of an \glsentryshort{agn}]{Schematic view of an \acrshort{agn} in the framework of the unified model. The upper half represents radio-loud and the lower half radio-quiet \acrshortpl{agn}. Thermal emission from an accretion disk surrounding the central \acrshort{smbh} photoionizes the surrounding gas leading to the \acrshort{blr} and \acrshort{nlr}. A dust torus can obscure the direct view onto the accretion disk and the \acrshort{blr} from lines of sight. Additionally, a powerful --- in reality two-sided --- jet is emitted perpendicular to the accretion disk. Image taken from R. Dominik~\cite{phd_rune}.}
+  \label{fig:agn_scheme}
+\end{figure}
+
+The phenomenology of \glspl{agn} is commonly described within the unified model, which explains the observed diversity of \gls{agn} classes mainly by orientation effects and the presence or absence of relativistic jets. As illustrated in the schematic view shown in \autoref{fig:agn_scheme}, an accretion disk surrounding the central \gls{smbh} emits thermal radiation, predominantly in the optical and ultraviolet bands. This emission photoionizes gas clouds in the vicinity of the black hole, forming the \gls{blr} at small distances and the \gls{nlr} on larger scales. A geometrically thick, dusty torus surrounds the inner regions and can obscure the direct view onto the
+accretion disk and \gls{blr} for certain viewing angles, giving rise to different observational \gls{agn} classes~\cite{agn_unified_model,phd_rune}.
+
+In radio-loud \glspl{agn}, a pair of collimated, relativistic jets is launched perpendicular to the accretion disk. Although intrinsically two-sided, relativistic beaming effects cause the jet pointing closer to the line of sight to dominate the observed emission. When one of these jets is oriented at small angles with respect to the observer, the \gls{agn} is classified as a blazar. Blazars constitute the dominant extragalactic source class detected at \gls{vhe} energies and are characterized by rapid variability, high apparent luminosities, and strongly Doppler-boosted emission. They are commonly divided into \gls{bllac} objects and \glspl{fsrq} based on their optical emission-line properties, with \glspl{bllac} exhibiting weak or absent emission lines and \glspl{fsrq} showing prominent broad lines. Independently, blazars are classified according to the position of the synchrotron peak in their \gls{sed}, which typically follows the characteristic double-humped structure shown in \autoref{fig:ssc_sed_sketch}, into \gls{lsp}, \gls{isp}, and \gls{hsp} sources. This \gls{sed}-based classification is closely linked to the dominant radiation mechanisms and strongly affects their detectability at \gls{vhe} gamma rays, with \gls{hsp} \glspl{bllac} forming the majority of TeV-detected blazars~\cite{fermi_bright_blazars}.
+
+If the line of sight is oriented at larger angles with respect to the jet axis --- while the sources still exhibits strong radio emission --- \glspl{agn} are classified as radio galaxies, which are commonly divided into \gls{fr} type~I and type~II sources. \gls{fr}~I galaxies host comparatively low-power jets that decelerate and become diffuse on \si{\kilo\parsec} scales, leading to edge-darkened radio morphologies, whereas \gls{fr}~II galaxies exhibit more powerful, highly collimated jets terminating in bright hotspots and extended radio lobes. In contrast, radio-quiet \glspl{agn} are classified as Seyfert galaxies, which lack prominent large-scale jets. Seyfert~I galaxies provide a direct view of both --- the \gls{blr} and \gls{nlr}, while in Seyfert~II galaxies the \gls{blr} and accretion disk are obscured by a dusty torus, so that only \glspl{nlr} are observed~\cite{phd_rune}.
+
+
+\subsection{\glsentrylongpl{snr}}\label{sec:snr}
+
+\glspl{snr} are the expanding remains of supernova explosions and are widely considered to be the primary accelerators of Galactic cosmic rays up to \si{\peta\electronvolt} energies~\cite{funk-gamma}. They consist of an outward-propagating shock wave driven into the surrounding interstellar medium and --- in many cases --- a compact object such as a neutron star left behind by the explosion. \glspl{snr} are therefore key laboratories for studying non-thermal particle acceleration and \gls{vhe} gamma-ray production in the Galaxy.
+
+Supernova explosions mark the violent end stages of stellar evolution and occur when a star can no longer maintain hydrostatic equilibrium against gravitational collapse or thermonuclear runaway. Two physically distinct explosion mechanisms are commonly distinguished, leading to different supernova types and progenitor systems. 
+
+\textbf{Core-collapse supernovae} arise from massive stars with initial masses $\gtrsim 8\,M_\odot$. After successive stages of nuclear burning, the stellar core builds up an iron-group composition for which further fusion is no longer energetically favorable. Once the core exceeds the effective Chandrasekhar limit, electron degeneracy pressure fails and the core collapses. The collapse is halted at nuclear densities, forming a proto–neutron star and launching a shock wave that propagates outward through the stellar envelope. Depending on the progenitor’s mass and envelope structure, the remnant may be a neutron star or a black hole. Core-collapse supernovae are observationally classified as Type~II if hydrogen lines are present in their spectra, or as Type~Ib/Ic if the hydrogen (and in the latter case also helium) envelope has been stripped prior to explosion~\cite{phd_rune,nature_cc_snr}.
+
+\textbf{Thermonuclear supernovae}, classified as Type~Ia, originate from white dwarfs in binary systems. In this scenario, a carbon–oxygen white dwarf accretes mass from a companion star or merges with another white dwarf. When its mass approaches the Chandrasekhar limit, carbon ignition occurs under degenerate conditions, leading to an uncontrolled thermonuclear burning that disrupts the star entirely. No compact remnant is left behind, and the ejecta are rich in iron-group elements synthesized during the explosion~\cite{reynolds_snr,filippenko_snr}.
+
+A prominent and well-studied example that illustrates many of these aspects is the Crab Nebula shown by \gls{jwst} in \autoref{fig:crab_jwst}. It is the remnant of a historical supernova observed in 1054 and is associated with a core-collapse explosion of a massive progenitor star. The Crab Nebula is classified as a young \gls{snr} hosting a rapidly rotating neutron star at its center --- the Crab pulsar --- which injects energy into the surrounding nebula via a relativistic particle wind.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{images/crab_jwst.jpg}
+  \caption[Crab Nebula by \glsentryshort{jwst}]{Infrared view of the Crab Nebula observed with the \acrshort{jwst}. Observations with the Near-Infrared Camera and the Mid-Infrared Instrument reveal a finely structured, cage-like network of filamentary gas dominated by emission from doubly ionized sulfur (S III), as well as large-scale loop-like features associated with dust within the remnant. The diffuse, milky-white emission corresponds to synchrotron radiation from relativistic particles spiraling along magnetic field lines. At the center, the rapidly rotating Crab pulsar is visible, surrounded by ripple-like wisps whose morphology traces the pulsar’s magnetic field. Blue-colored filaments indicate regions containing singly ionized iron (Fe II)~\cite{crab_jwst}.}
+  \label{fig:crab_jwst}
+\end{figure}
+
+Unlike shell-type \glspl{snr} dominated by an expanding forward shock, the Crab Nebula is a prototypical \gls{pwn}. Its emission is powered primarily by the rotational energy loss of the central pulsar, which drives a highly relativistic outflow of electrons and positrons. These particles are confined by the surrounding ejecta and magnetic fields, giving rise to bright, broadband non-thermal radiation extending from radio wavelengths up to \gls{vhe} gamma rays. Following a leptonic model --- the nebula’s synchrotron emission traces relativistic leptons spiraling in magnetic fields, while inverse Compton scattering of ambient photon fields produces the observed gamma-ray component~\cite{phd_rune}.
+
+Due to its high brightness, apparent stability on long timescales, and well-measured spectrum across the electromagnetic spectrum, the Crab Nebula serves as a standard candle in \gls{vhe} gamma-ray astronomy. It provides a benchmark for instrument calibration and analysis validation and represents a key reference source for studying particle acceleration and radiation processes in \gls{snr} environments~\cite{crab_candle}.
+
+
+\subsection{Transients}\label{sec:transients}
+
+Transient sources are characterized by episodic or short-lived emission and probe some of the most extreme and dynamic environments in the Universe. In contrast to persistent emitters such as \glspl{agn} or \glspl{snr}, transients exhibit strong variability on timescales ranging from milliseconds to days or months. They provide direct insight into rapid particle acceleration, relativistic outflows, and extreme energy dissipation under highly time-dependent conditions.
+
+The most prominent class of transient \gls{vhe} gamma-ray sources are \glspl{grb}. \glspl{grb} are intense flashes of gamma rays observed at cosmological distances and represent the most luminous electromagnetic events known. They are traditionally classified into long-duration \glspl{grb}, associated with the core collapse of massive stars, and short-duration \glspl{grb}, which are linked to the merger of compact objects such as neutron star binaries. In both cases, the emission is powered by ultra-relativistic jets with bulk Lorentz factors exceeding $\Gamma \sim 100$, providing favorable conditions for efficient particle acceleration. The prompt emission phase of a \gls{grb} typically lasts from milliseconds to several tens of seconds and is typically detected by space-based instruments. In addition, they exhibit long-lasting afterglows across the electromagnetic spectrum, from X-rays to radio wavelengths, which are produced as the relativistic outflow interacts with the surrounding medium\cite{grb_physics}.
+
+A landmark event in high-energy transient astronomy was \textbf{\glsentryshort{grb}~221009A}, commonly referred to as the \glsentrylong{boat}. This exceptionally nearby ($ z \approx 0.151 $) and energetic ($E_{\gamma,\mathrm{iso}} = 1.0 \times 10^{55}\,\mathrm{erg}$ and $L_{\gamma,\mathrm{iso}} = 9.9 \times 10^{53}\,\mathrm{erg\,s^{-1}}$) burst was detected by numerous instruments across the electromagnetic spectrum. Its extraordinary brightness enabled detailed studies of gamma-ray emission extending to unprecedented energies and triggered extensive follow-up observations by ground-based Cherenkov telescopes~\cite{fermi_boat}.
+
+\enlargethispage{\baselineskip}
+Beyond \glspl{grb}, other transient \gls{vhe} gamma-ray sources include tidal disruption events, gamma-ray binaries, magnetar flares, and extreme flaring states of \glspl{agn}. While these sources differ in their physical origin and characteristic timescales, they share the common feature of rapid and intense energy release. For \glspl{iact}, transient sources are particularly challenging due to their short durations and limited predictability, making fast alerts from instruments such as the \gls{gbm} on the \gls{fermi} essential.
+
+
+\section{Propagation and Attenuation of \glsentryshort{vhe} Gamma Rays}\label{sec:propagation}
+
+Gamma rays do not propagate completely free through the Universe. On their way from the source to the Earth, they can interact with ambient radiation fields and --- to a lesser extent --- with matter. These interactions lead to energy-dependent attenuation of the gamma-ray flux and modify the observed spectra, in particular at \gls{vhe}. Propagation effects therefore play a crucial role in the interpretation of gamma-ray observations and must be taken into account when inferring intrinsic source properties.
+The dominant attenuation process for \gls{vhe} gamma rays from extragalactic sources is electron–positron pair production,
+
+\begin{equation}
+\gamma_{\mathrm{\glsentryshort{vhe}}} + \gamma_{\mathrm{\glsentryshort{ebl}}} \rightarrow e^{+} + e^{-},
+\end{equation}
+
+when a high-energy gamma-ray photon interacts with a low-energy background photon from the \gls{ebl}, which consists of the accumulated ultraviolet, optical, and infrared emission from galaxies over cosmic time. The threshold condition for pair production follows from energy and momentum conservation. For two photons with energies $E_{\mathrm{\glsentryshort{vhe}}}$ and $\epsilon_{\mathrm{\glsentryshort{ebl}}}$ colliding under an angle $\theta$ ($\theta=\pi$ for head-on collisions), the process is allowed if
+
+\begin{equation}
+  \sqrt{2\,\epsilon_{\mathrm{\glsentryshort{ebl}}}\,E_{\mathrm{\glsentryshort{vhe}}}\,(1-\cos\theta)} \ge 2\,m_e c^2 ,
+\end{equation}
+
+where $m_e$ denotes the electron mass and $c$ the speed of light~\cite{dominguez_ebl}. This results in the threshold energy $\epsilon_{\mathrm{th}}$ of the background photon,
+
+\begin{equation}
+\epsilon_{\mathrm{th}} = \frac{2\,m_e c^2}{E_{\mathrm{\glsentryshort{vhe}}}\,(1-\cos\theta)}.
+\end{equation}
+
+This relation illustrates that lower-energy background photons require higher gamma-ray energies to satisfy the threshold condition. The pair-production cross section rises steeply above threshold, reaches its maximum at approximately twice the threshold energy, and decreases slowly at higher energies. This leads to a peak in the interaction probability at a target-photon wavelength of
+\begin{equation}
+\lambda\,(\mu\mathrm{m}) \simeq 1.24\, E_{\mathrm{\glsentryshort{vhe}}}\,(\mathrm{TeV}).
+\end{equation}
+
+Consequently, a gamma ray with an energy of \SI{1}{\TeV} interacts most efficiently with an \gls{ebl} photon of wavelength \approx\,\SI{1}{\micro\meter}. For gamma-ray energies of the order of \SI{100}{\TeV}, interactions with \gls{cmb} photons become increasingly important. The attenuation of the gamma-ray flux by \gls{ebl} absorption is commonly described by an exponential suppression factor,
+
+\begin{equation}
+\mathrm{e}^{-\alpha\cdot\tau(E,z)}
+\end{equation}
+
+where $\tau(E,z)$ denotes the optical depth for pair production with energy $ E $ and redshift $ z $. 
+Several state-of-the-art \gls{ebl} models provide parameterizations of the optical depth $\tau(E,z)$ as a function of gamma-ray energy and redshift. A comparison of some of these absorption models is shown in \autoref{fig:ebl_models} with a redshift $ z=0.5 $. These models are routinely employed in spectral analyses to reconstruct intrinsic source spectra and to quantify propagation-induced attenuation effects~\cite{dominguez_ebl}.
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\textwidth]{build/plots/ebl_models.pdf}
+  \caption[Comparison of \glsentryshort{ebl} Models]{Comparison of \acrshort{ebl} models at redshift $ z=0.5 $ with a resulting absorbed power-law spectral model (using Saldana-Lopez et al.). Plot generated with \texttt{gammapy} using the models described in \cite{dominguez_ebl,finke_ebl,franceschini2008_ebl,franceschini2017_ebl,saldanalopez_ebl}.}
+  \label{fig:ebl_models}
+\end{figure}
+
+Upon reaching the Earth, \gls{vhe} gamma rays cannot penetrate the atmosphere unimpeded. Instead, they interact with atmospheric nuclei and initiate cascades of secondary particles, known as \glspl{eas}.
+
+An \gls{eas} develops when a primary high-energy particle transfers its energy to successive generations of secondary particles. In the case of a gamma-ray primary, the dominant interaction process in the upper atmosphere is pair production in the Coulomb field of an atomic nucleus,
+
+\begin{equation}
+  \gamma_{\glsentryshort{vhe}} + Z \rightarrow e^{+} + e^{-} + Z.
+\end{equation}
+
+The produced electrons and positrons subsequently emit bremsstrahlung, which in turn undergo further pair production. This alternating sequence results in a purely electromagnetic cascade, as illustrated on the left in \autoref{fig:eas_tikz}.
+
+In contrast, air showers initiated by hadronic primaries (e.g.\ protons or heavier nuclei) --- shown on the right in \autoref{fig:eas_tikz} ---  proceed via inelastic hadronic interactions with atmospheric nuclei. These interactions produce secondary mesons, predominantly $ \pi $. Neutral $ \pi^{0} $ decay almost instantaneously into photons (shown in \autoref{eq:pi0_decay}), feeding an electromagnetic sub-cascade. Charged $ \pi^{\pm} $, however, decay into $ \mu $ and $ \nu $ (shown in \autoref{eq:piminus_decay} and \autoref{eq:piplus_decay}), giving rise to a significant muonic component in hadronic showers~\cite{groundb_vhe}.
+
+
+\begin{figure}
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/eas_tikz/airshowers/build/gamma.pdf}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/eas_tikz/airshowers/build/cosmic_ray.pdf}
+  \end{subfigure}
+
+  \caption{Schematic structure of an electromagnetic (\textbf{left}) and hadronic (\textbf{right}) \acrshort{eas}.
+    Images created with~\cite{app_tikz}.}
+  \label{fig:eas_tikz}
+\end{figure}
+
+A simplified description of shower development is provided by the Heitler model~\cite{heitler} and its extension to hadronic cascades (Heitler–Matthews model)~\cite{heitler_matthews}. In the electromagnetic case, the alternating pair production and bremsstrahlung processes lead to a doubling of the particle number in each generation. The cascade develops until the energy per electron–positron pair drops below a critical limit, at which point radiative multiplication ceases. After $n$ generations, the shower thus contains approximately $2^n$ particles.
+
+A key observable associated with \gls{eas} is Cherenkov radiation. When relativistic charged particles produced in the cascade traverse the atmosphere with velocities exceeding the local phase velocity of light in air, they polarize the surrounding medium. The electric field of the particle induces a transient alignment of molecular dipoles along its path. As the particle passes, these temporarily polarized molecules relax back to their equilibrium state, emitting electromagnetic radiation. 
+
+If the particle velocity satisfies $v > c/n$, where $n$ is the refractive index of air, the emitted wavefronts from successive polarization sites interfere constructively at a well-defined angle $ \theta_{\mathrm{c}} $,
+
+\begin{equation}
+\cos\theta_{\mathrm{c}} = \frac{1}{\beta n},
+\end{equation}
+
+with $\beta \coloneqq v/c$. This coherent superposition leads to the characteristic Cherenkov radiation emitted in a conical geometry around the particle trajectory. This emission results in a nanosecond-scale flash of predominantly blue and ultraviolet light, forming a light pool with a diameter of $\mathcal{O}(\SI{100}{\meter})$ on the ground~\cite{phd_stefan}.
+In terms of event rates, the overwhelming majority of air showers detected at ground level are induced by hadronic cosmic rays. The all-particle cosmic-ray flux at \si{\TeV} energies exceeds the gamma-ray flux from typical astrophysical sources by several orders of magnitude. For example, at energies around \SI{1}{\TeV}, the cosmic-ray flux is approximately at orders of $10^{4}$ times larger than the gamma-ray flux from the Crab Nebula~\cite{phd_rune,funk-gamma}.
+
+\begin{figure}
+  \centering
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/corsika_photon.png}
+  \end{subfigure}\hfill
+  \begin{subfigure}{0.49\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/corsika_proton.png}
+  \end{subfigure}
+
+  \caption{\acrshort{corsika} simulation of a particle shower initiated by a photon (\textbf{left}) and a proton (\textbf{right}) at \SI{100}{\GeV} each.
+    Images taken from F.~Schmidt and J.~Knapp~\cite{corsika_shower_images}.}
+  \label{fig:corsika_showers}
+\end{figure}
+
+A standard tool for the \gls{mc} simulation of \gls{eas} is \gls{corsika}~\cite{heck1998corsika}. It models the primary interaction and the subsequent electromagnetic and hadronic cascade in the Earth’s atmosphere, tracking secondary particles down to observation level. Depending on the configuration, it can also simulate the production and propagation of Cherenkov light~\cite{phd_max}. Example \gls{corsika} simulations of \gls{eas} initiated by a gamma ray and a proton at \SI{100}{\GeV} are shown in \autoref{fig:corsika_showers}. The gamma-induced shower (\textbf{left}) develops as a largely electromagnetic cascade and therefore appears comparatively compact and smooth around the shower axis. In contrast, the proton-induced shower (\textbf{right}) proceeds via hadronic interactions and shows a more irregular morphology with enhanced lateral spread and additional penetrating tracks, reflecting the presence of a muonic component from charged-meson decays. These qualitative differences form the basis for gamma/hadron separation in \glspl{iact}.
+
+
+\section{Detection of \glsentryshort{vhe} Gamma Rays}\label{sec:detection}
+
+As discussed in the previous chapter, \gls{vhe} gamma rays do not propagate unimpeded through Earth’s atmosphere. As a consequence, gamma-ray astronomy relies on two complementary detection approaches. As the gamma-ray flux decreases steeply with energy, satellite-based instruments with comparatively small \glspl{aeff} (\sim\SI{1}{\square\meter}) operate above the atmosphere for lower energetic events. At higher energies, indirect detection techniques are employed, exploiting the secondary particle cascades produced when gamma rays interact with the atmosphere. Together, these methods provide continuous coverage of the gamma-ray sky from \si{\MeV} energies up to \si{\peta\electronvolt}~\cite{funk-gamma}.
+
+\subsection{Satellite-Based Gamma-Ray Detectors}
+
+Satellite missions enable the direct detection of gamma rays by observing the primary photon before it interacts with the atmosphere, providing large \glspl{fov} and high duty cycles. A major pillar of modern high-energy gamma-ray astronomy is the \gls{fermi}, which has been operating in low-Earth orbit since 2008.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.8\linewidth]{images/fermi_image.png}
+  \caption[\glsentryshort{fermi}]{Schematic overview of the \acrshort{fermi} (formerly the Gamma-ray Large Area Space Telescope), highlighting the \acrshort{lat} with its tracker, calorimeter, and anti-coincidence detector, as well as the \acrshort{gbm} and major spacecraft subsystems (solar panels, radiator, and Ku-band antenna). Image adapted from \cite{fermi_image}.}
+  \label{fig:fermi_satellite}
+\end{figure}
+
+A schematic view of the \gls{fermi} is shown in \autoref{fig:fermi_satellite}. It carries two main scientific instruments: the \gls{lat} and the \gls{gbm}, which together cover more than seven orders of magnitude in energy. The \gls{lat} is a pair-conversion telescope designed to detect gamma rays in the energy range from \SI{20}{\MeV} up to beyond \SI{300}{\GeV}. Incoming gamma rays convert into electron–positron pairs in layers of high-$Z$ material, --- typically tungsten --- which are interleaved with silicon strip detectors used to track the charged particles. A calorimeter located at the bottom of the instrument measures the deposited energy, while an anti-coincidence detector surrounding the tracker suppresses the dominant charged-particle background~\cite{fermi_lat_mission}.
+
+The \gls{gbm} complements the \gls{lat} by providing continuous all-sky monitoring in the energy range from a few \si{\keV} up to approximately \SI{40}{\MeV}. It consists of an array of scintillation detectors distributed around the spacecraft, allowing the rapid localization of transient events such as \glspl{grb}. \gls{gbm} plays a crucial role in triggering follow-up observations by ground-based instruments and thus an essential component of time-domain astronomy, \gls{mma}, and \gls{mwa}\cite{fermi_gbm}.
+
+Beyond point sources, \gls{fermi} has also revealed large-scale diffuse gamma-ray structures in the Milky Way. One of the most prominent discoveries are the so-called Fermi bubbles --- two giant lobes of gamma-ray
+emission extending \sim\SI{5}{\kilo\parsec} above and below the Galactic center. Their origin is still debated and may be related to past activity of the \gls{smbh} at the Galactic center or to large-scale star formation and associated outflows~\cite{fermi_bubbles}. \gls{fermi} has also detected gamma-ray emission from the Moon due to spallation processes. Cosmic rays impinging on the lunar surface interact with the regolith, producing secondary particles and gamma rays that can be detected by the \gls{lat}~\cite{fermi_moon}.
+
+Over its mission lifetime, \gls{fermi} has produced a series of increasingly comprehensive source catalogs. The \gls{4fgl} is based on more than a decade of observations and contains several thousand gamma-ray sources detected above \SI{50}{\MeV}~\cite{4fgl}. It provides spectral and temporal information and forms the reference catalog for \si{\GeV} gamma-ray astronomy. For higher energies, the \gls{3fhl} focuses on sources detected above \SI{10}{\GeV}~\cite{3fhl}. The recently announced \gls{4fhl}, a continuation of the earlier \gls{2fhl}, extends this work to sources detected above \SI{50}{\GeV} using a substantially longer Fermi-\glsentryshort{lat} observation period~\cite{4fhl}. Due to their higher energy thresholds, both catalogs are particularly relevant for identifying candidates for \gls{vhe} observations with ground-based instruments, as they probe gamma-ray emission extending toward and partly into the energy range accessible to \glspl{iact}. In addition, the \gls{4lac} compiles gamma-ray–emitting \glspl{agn} and provides a detailed classification of \gls{agn} subclasses, serving as an essential resource for population studies and target selection for \glspl{iact}~\cite{4lac}. In \autoref{fig:4fgl_sources}, all 7194 sources of the Fermi-\glsentryshort{lat} \gls{4fgl}-DR4 catalog are shown in Galactic coordinates, highlighting the four most frequent source classes: unidentified (\emph{-\,-}, 2423), \gls{bcu} (\emph{bcu}, 1623), \gls{bllac} (\emph{bll}, 1490), \gls{fsrq} (\emph{fsrq}, 820), and other (839). The catalog is based on more than 14 years of observations.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\textwidth]{build/plots/4fgl_sources.pdf}
+  \caption[\glsentryshort{4fgl}-DR4 Sources]{Sky map of the Fermi-\gls{lat} \gls{4fgl}-DR4 source catalog in Galactic coordinates using a Hammer projection based on more than 14 years of observations. Each marker denotes one catalog source; the four most frequent source classes are highlighted in distinct colors, while all remaining classes are grouped into “other”.}
+  \label{fig:4fgl_sources}
+\end{figure}
+
+
+\subsection{\glsentrylongpl{iact}}
+
+\glspl{iact} detect \gls{vhe} gamma rays indirectly by observing the short flashes of Cherenkov light produced in \glspl{eas} initiated in the Earth’s atmosphere. This technique provides the highest point-source sensitivity to gamma rays above \sim\SI{50}{\GeV}, with effective collecting areas exceeding \SI{e5}{\square\meter}, increasing with energy~\cite{funk-gamma}.
+
+As mentioned in \autoref{sec:propagation}, the Cherenkov photons are emitted in a narrow cone around the directions of the relativistic charged shower particles, resulting in a roughly circular light pool with a diameter of $\mathcal{O}(\SI{100}{\meter})$ at ground level~\cite{groundb_vhe_2}. \glspl{iact} sample this light pool by collecting the faint, nanosecond-scale flashes with large (segmented) reflectors and imaging them onto a fast camera in the focal plane. Modern cameras typically comprise several hundred (up to a few thousand) \glspl{pmt}, whose signals are continuously digitized as short voltage waveforms~\cite{phd_max}.
+
+The very large effective collecting area of \glspl{iact} is a direct consequence of using the atmosphere as a calorimeter. Even a sparse array of telescopes can monitor an area comparable to the size of the Cherenkov light pool. This becomes essential at the highest energies, where the gamma-ray flux decreases steeply and event rates are intrinsically low. In this regime, the \glslink{aeff}{effective areas} achievable with ground-based arrays exceed those of satellite-based instruments by many orders of magnitude, enabling measurements far beyond the reach of direct detection in space.
+
+\gls{iact} observations are typically performed with arrays of multiple telescopes operating in coincidence. The stereoscopic view of the same \gls{eas} from different positions allows a geometric reconstruction of the shower axis and impact point improving the angular and energy resolution compared to monoscopic observations. A central experimental challenge is the suppression of the dominant background from hadron-induced air showers, which outnumber gamma-ray events by several orders of magnitude as already mentioned in \autoref{sec:propagation}.
+
+The current generation of \glspl{iact} is represented by three major instruments: 
+
+\begin{description}
+
+  \item[\gls{hess}] operates in the Khomas Highlands of Namibia and consists of four telescopes with mirror diameters of \sim\SI{12}{\meter} supplemented by a central \sim\SI{28}{\meter} telescope. The smaller telescopes started operation between 2002 and 2004~\cite{hess-p1}, and the larger telescope started data-taking in 2012~\cite{hess-p2}.
+
+  \item[\gls{veritas}] --- the successor to the Whipple telescope --- is an array of four \sim\SI{12}{\meter} telescopes located at the Fred Lawrence Whipple Observatory in southern Arizona, United States. It was constructed between 2003 and 2007 and underwent several upgrades during operation, including the relocation of one telescope to optimize the array layout and improve its sensitivity~\cite{veritas}.
+
+  \item[\gls{magic}] comprises two \sim\SI{17}{\meter} telescopes at the Roque de los Muchachos Observatory on La Palma (Canary Islands, Spain) built in 2004 and 2009 respectively, with major upgrades between 2011 and 2012~\cite{magic_upgrade}.
+
+\end{description}
+
+The next generation of \glspl{iact} is the \gls{ctao}, designed as an open observatory with two sites to achieve full-sky coverage: \gls{ctao}-North on La Palma (Spain) and \gls{ctao}-South at \gls{eso}'s Paranal Observatory in northern Chile. \gls{ctao} will deploy multiple telescope classes to cover a wide energy range from \(\sim\)\SI{20}{\GeV} up to \(\sim\)\SI{300}{\TeV}, combining \glspl{lst} for the lowest energies with \glspl{mst} and \glspl{sst} for the core and highest-energy regime, respectively. In its first construction phase ("Alpha configuration"), \gls{ctao} foresees 4 \glspl{lst} and 9 \glspl{mst} in the north and 14 \glspl{mst} plus 37 \glspl{sst} in the south, enabling early science with sensitivity already surpassing existing instruments~\cite{ctao_status2025}. The following chapter introduces \gls{ctao} in greater detail.
+
+Unlike space-based pair-conversion telescopes, which provide near-continuous wide-field monitoring, and water-Cherenkov air-shower arrays, which operate with a high duty cycle and large instantaneous sky coverage, \glspl{iact} are restricted to clear, dark (typically moonless) nights and have a comparatively small \gls{fov} of only a few degrees.
+
+
+\subsection{\glsentrylongpl{wcd}}
+
+\glspl{wcd} constitute a complementary ground-based technique for \gls{vhe} gamma-ray astronomy. In contrast to \glspl{iact}, which image the Cherenkov emission produced in the atmosphere, \glspl{wcd} measure the charged secondary particles of an \gls{eas} at ground level by detecting the Cherenkov light they generate while traversing instrumented water volumes. Since a significant fraction of the shower particles must reach the detector altitude, the energy threshold is typically higher than for \glspl{iact} --- commonly of order \sim\SI{100}{\GeV} (\gls{hawc}~\cite{hawc_sens}) or above. The shower front is then sampled by an array of water tanks equipped with \glspl{pmt}. The relative hit times across the array provide the arrival direction, while the measured charge pattern and lateral distribution serve as energy estimator and as input for background rejection~\cite{funk-gamma}.
+
+A key experimental advantage of \gls{wcd} arrays is their observational duty cycle and instantaneous sky coverage. Because they do not rely on detecting faint optical flashes against the \gls{nsb}, \glspl{wcd} can operate continuously (day and night) with a wide \gls{fov} of order steradians, enabling long-term monitoring of variable and transient sources. This makes them particularly powerful for detecting extended emission and for providing real-time alerts that can trigger deep follow-up observations with pointed instruments such as \glspl{iact}. The trade-off is a lower instantaneous sensitivity to faint point sources and typically coarser angular and energy resolution compared to \glspl{iact}, especially near threshold~\cite{wcds}.
+
+In \glspl{wcd}, gamma--hadron separation relies mainly on differences in shower development and particle content, in particular the presence of muons and the increased spatial irregularity of hadron-induced cascades. Practical discriminants include measures of event compactness and indicators for penetrating muons or localized large signals far from the reconstructed core position~\cite{hawc_sens}. Compared to \glspl{iact}, the achievable background suppression is typically weaker, but improves strongly with energy~\cite{funk-gamma}.
+
+Representative instruments include the \gls{hawc}, located at high altitude in Mexico, which employs an array of 300 water tanks instrumented with \glspl{pmt} to detect air-shower particles and is sensitive in the \(\sim\)\SIrange{0.1}{100}{\TeV} range~\cite{hawc_sens}. At even higher energies, the \gls{lhaaso} combines multiple detector components, including a large water-Cherenkov array, to extend survey capabilities into the \si{\peta\electronvolt} regime~\cite{lhaaso_experiment}. In the \gls{uhe} regime, the Pierre Auger Observatory is able to measure cosmic rays and photon primaries even above \SI{100}{\peta\electronvolt} with an array of 1660 water tanks~\cite{auger}. A major future addition to the wide-field ground-array landscape is the \gls{swgo}, a next-generation water-Cherenkov air-shower array located in the southern hemisphere at high altitude in the Chilean Andes~\cite{swgo}.
+
+

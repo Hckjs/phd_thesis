@@ -1,0 +1,47 @@
+%!TEX TS-program = xelatex
+%!TEX encoding = UTF-8 Unicode
+% Awesome CV LaTeX Template for CV/Resume
+%
+% This template has been downloaded from:
+% https://github.com/posquit0/Awesome-CV
+%
+% Author:
+% Claud D. Park <posquit0.bj@gmail.com>
+% http://www.posquit0.com
+%
+% Template license:
+% CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)
+
+\documentclass[11pt, a4paper]{awesome-cv}
+
+\geometry{left=1.4cm, top=.8cm, right=1.4cm, bottom=1.8cm, footskip=.5cm}
+
+\fontdir[fonts/]
+
+\definecolor{ctaoCosmicAzure}{HTML}{007AFF}
+\colorlet{awesome}{ctaoCosmicAzure}
+
+\setbool{acvSectionColorHighlight}{true}
+
+\renewcommand{\acvHeaderSocialSep}{\quad\textbar\quad}
+
+\name{Jonas}{Hackfeld}
+\position{Astroparticle Physicist{\enskip\cdotp\enskip}Scientific Software Developer}
+\address{Born in 1995}
+
+\orcid{0000-0002-1003-6408}
+
+\begin{document}
+
+\makecvheader
+
+\providecommand{\cvpagenumber}{\thepage}
+\makecvfooter
+  {\today}
+  {Jonas Hackfeld~~~·~~~Curriculum Vitae}
+  {\cvpagenumber}
+
+\input{cv/education.tex}
+\input{cv/experience.tex}
+
+\end{document}

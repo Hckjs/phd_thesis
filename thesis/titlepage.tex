@@ -1,0 +1,109 @@
+\newcommand{\placeofbirth}{\textit{Bremen}}
+
+\setkomafont{title}{%
+  \fontsize{28}{33}\selectfont
+  \rmfamily\bfseries\color{ctaoCherenkovBlue}%
+}
+\setkomafont{subtitle}{%
+  \fontsize{17}{21}\selectfont
+  \rmfamily\color{black!75}%
+}
+\setkomafont{author}{\Large\rmfamily}
+\setkomafont{date}{\large\rmfamily}
+\addtokomafont{date}{\lining}
+
+\makeatletter
+\begin{titlepage}
+  \thispagestyle{empty}
+
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[
+      anchor=south,
+      inner sep=0,
+      opacity=0.115
+    ] at ([yshift=0.9cm]current page.south) {%
+      \includegraphics[
+        height=0.89\paperheight,
+        keepaspectratio
+      ]{images/contours_lst.jpg}%
+    };
+  \end{tikzpicture}
+
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[
+      anchor=north east,
+      inner sep=0
+    ] at ([xshift=-2cm,yshift=-1.9cm]current page.north east) {%
+      \includegraphics[width=3.8cm]{logos/rub_logo.pdf}%
+    };
+  \end{tikzpicture}
+
+  \vspace*{3.2cm}
+  \begin{center}
+    \begin{minipage}{0.92\textwidth}
+      \centering
+      {\usekomafont{title}\@title\par}
+      \ifx\@subtitle\@empty\else
+        \vspace{0.55\baselineskip}
+        {\usekomafont{subtitle}\@subtitle\par}
+      \fi
+    \end{minipage}
+
+    \vspace{1.25cm}
+    {\color{ctaoCosmicAzure}\rule{0.20\textwidth}{0.8pt}\par}
+    \vspace{1.1cm}
+
+    {\large\sffamily\bfseries\MakeUppercase{Dissertation}\par}
+
+    \vspace{0.8cm}
+    {\large
+      for the degree\\[0.25\baselineskip]
+      \emph{Doctor of Natural Sciences}\\[0.9\baselineskip]
+      at the Faculty of Physics and Astronomy\\
+      of the Ruhr University Bochum
+    \par}
+
+    \vfill
+
+    {\large
+      by\\[0.3\baselineskip]
+      {\usekomafont{author}\@author}\\[0.9\baselineskip]
+      from\\[0.3\baselineskip]
+      \placeofbirth
+    \par}
+
+    \vfill
+
+    {\usekomafont{date}Bochum (\@date)\par}
+  \end{center}
+
+\end{titlepage}
+
+% Reverse of the title page as required by the RUB template. This is kept as a
+% normal page so KOMA-Script does not insert an empty recto page in between.
+\clearpage
+\thispagestyle{empty}
+
+  \vspace*{1.2cm}
+  {\small\noindent
+    This thesis is set in Libertinus (Serif, Sans, and Math) and Fira Mono,\\
+    typeset using \LaTeX{} with Lua\TeX{} and Bib\LaTeX{} through \TeX{} Live 2025.\\
+    Title graphic by K. Brügge - layout altered from M. Linhoff.\\
+  \par}
+
+  \vfill
+
+  \renewcommand{\arraystretch}{1.8}
+  \noindent
+  \begin{tabular}{@{}p{0.31\textwidth}p{0.63\textwidth}@{}}
+    1. Reviewer
+      & \dotfill \\
+    2. Reviewer
+      & \dotfill \\
+    Date of Thesis Defense
+      & \dotfill \\
+  \end{tabular}
+
+\vspace*{1.2cm}
+\clearpage
+\makeatother

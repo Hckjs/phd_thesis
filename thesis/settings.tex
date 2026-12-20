@@ -1,0 +1,76 @@
+% Keep unused vertical space at the bottom of the text area.
+\raggedbottom
+
+% float package
+\floatplacement{figure}{!htbp}
+\floatplacement{table}{!htbp}
+
+% CTAO color scheme
+\definecolor{ctaoCherenkovBlue}{HTML}{00004A}
+\definecolor{ctaoCherenkovCyan}{HTML}{00E4D8}
+\definecolor{ctaoLightGray}{HTML}{F5F5F5}
+
+\definecolor{ctaoWhite}{HTML}{FFFFFF}
+\definecolor{ctaoBlack}{HTML}{000000}
+\definecolor{ctaoCosmicAzure}{HTML}{007AFF}
+\definecolor{ctaoInterstellarIndigo}{HTML}{00009C}
+
+\setkomafont{headsepline}{\color{ctaoCosmicAzure}}
+
+
+\captionsetup{
+  labelfont=bf,
+  font=small,
+  width=0.9\textwidth,
+  format=plain,
+}
+
+\hypersetup{
+  pdfa,
+  unicode,
+  pdfencoding=unicode,
+  colorlinks=true,
+  linkcolor=ctaoCosmicAzure,
+  urlcolor=ctaoCosmicAzure,
+  citecolor=ctaoCosmicAzure,
+}
+
+\sisetup{
+  detect-weight = true,
+  detect-family = true
+  % alternativ: detect-all
+}
+
+\renewcommand*{\glstextformat}[1]{\textcolor{black!70}{\lining #1}}
+
+\setcounter{tocdepth}{2}
+
+\RedeclareSectionCommand[
+  beforeskip=3ex,
+  afterskip=0.8ex,
+]{paragraph}
+
+\setkomafont{paragraph}{
+  \normalfont\fontsize{12pt}{14pt}\selectfont\bfseries
+}
+
+
+\renewcommand*{\chapterformat}{\fontsize{48}{48}\color{ctaoCosmicAzure}\selectfont\thechapter\autodot\enskip}
+\renewcommand*{\sectionformat}{\makebox[0pt][r]{\thesection\autodot\enskip}}
+\renewcommand*{\subsectionformat}{\makebox[0pt][r]{\thesubsection\autodot\enskip}}
+
+
+% https://tex.stackexchange.com/questions/330243/chapter-heading-formatting-with-scrreprt
+\renewcommand\chapterlinesformat[3]{%
+  \Ifstr{#1}{chapter}
+  {%
+    \makebox[\textwidth][l]{%
+      \parbox[b]{\textwidth}{\raggedchapter #3}%
+      \hspace*{\marginparsep}#2%
+    }\\*[-.5\baselineskip]
+    \rule{\textwidth}{.4pt}%
+    \par%
+  }
+  {\@hangfrom{#2}{#3}}%
+}
+\interfootnotelinepenalty=10000

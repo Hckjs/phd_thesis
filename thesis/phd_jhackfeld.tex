@@ -1,0 +1,82 @@
+% Metadata for pdf/a compliance
+\begin{filecontents*}[overwrite]{\jobname.xmpdata}
+\Title{Performance Studies for the Northern Array of the Cherenkov Telescope Array Observatory}
+\Author{Jonas Hackfeld}
+\Language{en-US}
+\Keywords{PhD thesis\sep Dissertation\sep Gamma-Ray Astronomy}
+\Publisher{Ruhr University Bochum}
+\Date{2026}
+\end{filecontents*}
+
+\documentclass[
+  BCOR=12mm,
+  open=right,
+  cleardoublepage=empty,
+  bibliography=totoc,
+  numbers=noenddot,       % no dot after figure/table number
+  captions=tableheading,  % correct spacing for table headings
+  captions=topbeside,
+  titlepage=firstiscover, % symmetrical margins on title page
+  headings=normal,        % size of chapter headings slightly smaller
+]{scrbook}
+
+\input{packages.tex}
+\input{settings.tex}
+\input{acronyms.tex}
+\input{commands.tex}
+\input{build/tables/fermi_candidate_count.tex}
+\input{fonts.tex}
+\input{bibliography.tex}
+\input{code.tex}
+\recalctypearea
+
+
+\title{Performance Studies for the Northern Array of the Cherenkov Telescope Array Observatory}
+\subtitle{From Image Processing to Gamma-Ray Source Detectability}
+\author{Jonas Hackfeld}
+\date{2026}
+
+
+\begin{document}
+\frontmatter
+\newgeometry{margin=2cm, bottom=3cm}
+\input{titlepage.tex}
+\restoregeometry
+\cleardoublepage
+{\small\input{chapters/abstract.tex}}
+\cleardoublepage
+{\small\input{chapters/contributions.tex}}
+
+\cleardoublepage
+\tableofcontents
+
+\mainmatter
+\glsresetall
+
+\input{chapters/gamma_ray_astronomy.tex}
+\input{chapters/data_analysis.tex}
+\input{chapters/sensitivities.tex}
+\input{chapters/detectability_study.tex}
+\input{chapters/conclusions.tex}
+
+\backmatter
+\defbibnote{pre}{%
+  For closed access publications, also an open access 
+  preprint, usually from the \href{https://arxiv.org/}{arXiv}, is provided.
+  Where an open access version could not been found, this is noted.
+}
+\printbibliography[prenote=pre]
+\printglossaries
+\input{chapters/appendix.tex}
+\cleardoublepage
+
+\newgeometry{margin=3cm, bottom=5cm}
+\input{chapters/declaration_ai.tex}
+\cleardoublepage
+\input{chapters/acknowledgements.tex}
+\restoregeometry
+
+\cleardoublepage
+\include{chapters/cv}
+
+\end{document}

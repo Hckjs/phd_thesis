@@ -1,0 +1,12 @@
+% The standalone CV supplies the complete page layout. Add only the thesis
+% page number in the thesis style at the position of the original CV footer.
+\includepdf[
+  pages=-,
+  pagecommand={\thispagestyle{empty}},
+  pagecommand*={\phantomsection\addchaptertocentry{}{Curriculum Vitae}},
+  picturecommand={%
+    \put(\LenToUnit{\dimexpr\paperwidth-1.4cm\relax},\LenToUnit{1.3cm}){%
+      \makebox[0pt][r]{\normalfont\normalsize\usekomafont{pageheadfoot}\usekomafont{pagefoot}\pagemark}%
+    }%
+  },
+]{build/cv/cv_jhackfeld_thesis.pdf}

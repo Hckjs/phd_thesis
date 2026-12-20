@@ -1,0 +1,1535 @@
+\chapter{Sensitivity Study of \glsentryshort{ctao}-N}\label{chap:sensitivities}
+
+As mentioned in the previous chapter, the northern site of the \gls{ctao} is approaching an important transition from the current \gls{lst}-1 operation toward observations with a stereoscopic array of four \glspl{lst}. In parallel, the software infrastructure for the reconstruction and analysis of \gls{ctao} data has been continuously extended in recent years. In particular, \texttt{ctapipe} provides an increasingly comprehensive framework for the processing and reconstruction of \gls{iact} data, including the reconstruction of event properties using machine-learning algorithms, the generation of \glspl{irf}, and the calculation of differential sensitivities for performance studies. Until now, published \gls{ctao} \glspl{irf} and sensitivity estimates have predominantly been produced using \texttt{Eventdisplay}, a C++ reconstruction and analysis framework originally developed for \gls{veritas} and subsequently extended for the analysis and performance evaluation of \gls{ctao} simulations. \texttt{Eventdisplay} therefore provides an established reference against which the performance of the \texttt{ctapipe}-based analysis can be benchmarked.
+
+A complete sensitivity calculation requires a sequence of interconnected processing stages, from image processing and event reconstruction to event-selection optimization, the generation of \glspl{irf}, and the calculation of differential sensitivities. Building upon the collaborative development of the \texttt{ctapipe} analysis framework, the Snakemake-based workflow \texttt{sandsnake\_dpps} was designed and implemented as part of this thesis. Its development constitutes a central technical contribution of this work, providing a configurable and reproducible research and development environment for the integration, validation, and performance evaluation of individual analysis components. It allows individual analysis components and configurations to be exchanged while keeping the remaining processing chain fixed, enabling changes in reconstruction algorithms to be propagated to the resulting \glspl{irf} and differential sensitivities. This makes the workflow particularly suitable for testing newly developed \texttt{ctapipe} functionalities, benchmarking alternative reconstruction approaches, and evaluating different array configurations. The design and implementation of \texttt{sandsnake\_dpps} are discussed in \autoref{sec:sandsnake_dpps}.
+
+For the analysis of the newly commissioned and upcoming \glspl{lst} at the northern site, it is advantageous to build on analysis methods that have already been applied successfully and demonstrated reliable performance. In this context, both \texttt{Eventdisplay} and \texttt{lstchain} provide established approaches that can serve as references for the \texttt{ctapipe}-based analysis. As part of the methodological software development carried out in this thesis, two such analysis methods were implemented and adapted for use within \texttt{ctapipe}. \autoref{sec:image_cleaning_and_parameterization} introduces the first method, the image-cleaning algorithm used in \texttt{lstchain}. The second is a stereoscopic direction-reconstruction method based on the combination of telescope-wise DISP estimates. It builds on the method used by \gls{magic} and the generalization investigated by L.~Nickel. A related approach is employed in \texttt{Eventdisplay}. Their implementation and performance within the analysis chain are discussed in \autoref{sec:ssdpps:image_processing} and \autoref{sec:ssdpps:stereo_reconstruction}, respectively.
+
+The performance study in this chapter is based on the PROD6 \gls{mc} production, which contains an updated simulation model for the \gls{ctao} arrays. The simulated samples used in this work are introduced in \autoref{sec:prod6_mc}. Starting from the centrally preprocessed events, the complete analysis chain is subsequently performed with \texttt{sandsnake\_dpps}: camera images are cleaned and parameterized in \autoref{sec:ssdpps:image_processing}, machine-learning models are trained and applied in \autoref{sec:ssdpps:event_reconstruction}, telescope-wise estimates are combined stereoscopically in \autoref{sec:ssdpps:stereo_reconstruction}, event-selection criteria are optimized, and the resulting \glspl{irf} and differential point-source sensitivities are calculated in \autoref{sec:ssdpps:cuts_irf_generation}. Finally, the performance is evaluated for different configurations of the northern array, including intermediate \gls{lst} and \gls{lst}--\gls{mst} configurations. The resulting \glspl{irf} and sensitivities are compared between these configurations and with recently published \texttt{Eventdisplay} results based on the PROD6 simulation production. Since the \texttt{Eventdisplay} references employ a different analysis chain, this comparison does not constitute a direct validation on identical events, but provides an external benchmark for assessing the performance reached by the current \texttt{ctapipe}-based analysis and for identifying the remaining potential for further improvements.
+
+
+\section{\glsentryshort{ctao} PROD6 \glsentrylong{mc} Simulations}\label{sec:prod6_mc}
+
+\gls{mc} simulations are indispensable for estimating the performance of an instrument before its construction or commissioning has been completed. They are required to optimize detector designs and array layouts, to generate labeled data for the training and validation of statistical methods, and to determine the expected instrument response. In the case of \glspl{iact}, these tasks cannot be addressed adequately using analytical models alone. The development of an \gls{eas} involves a large number of stochastic electromagnetic and hadronic interactions, particle decays, energy-loss processes, and transport effects in the atmosphere. In addition, no laboratory source can provide gamma rays or cosmic rays over the energy range and over the spatial scales required to characterize an \gls{iact} array. Consequently, the relationship between the true properties of a primary particle and the detector observables recorded by the telescopes must be established predominantly through detailed \gls{mc} simulations.
+
+The simulation chain for \glspl{iact} is conventionally divided into two main stages. First, the development of the \glspl{eas} and the production of Cherenkov radiation in the atmosphere are simulated. Second, the propagation and detection of this light by the telescopes, including the response of their optical, electronic, and trigger systems are modeled. Within the \gls{ctao} simulation framework, these two stages are performed using \gls{corsika} and \texttt{sim\_telarray} as part of the \textbf{SimPipe} workflow introduced in \autoref{sec:dataflow}. The resulting detector-level events are stored in the simtel format and subsequently processed with \texttt{ctapipe}.
+
+\subsection{Air-shower and detector simulation with \texorpdfstring{\glsentryshort{corsika}}{CORSIKA} and \texttt{sim\_telarray}}
+
+The development of \gls{corsika} began in the late 1980s for the \gls{kascade}~\cite{doll1990kascade} cosmic-ray experiment. Several existing programs for electromagnetic and hadronic shower simulations were combined into a common framework, resulting in the first version of \gls{corsika} in 1989 \cite{heck1998corsika}. The software has since been extended continuously and has become a standard tool for simulations of particle cascades induced by gamma rays, electrons, protons, and heavier nuclei. Its applications are not restricted to \glspl{iact}, as \gls{corsika} is also widely used for other ground-based cosmic-ray experiments and for estimating atmospheric muon and neutrino backgrounds in experiments such as \gls{icecube}.
+
+The established production branch remains \gls{corsika}~7, which is implemented predominantly in Fortran and has accumulated numerous experiment-specific extensions over several decades. At the time of writing, the latest release is version 7.8050. In parallel, \gls{corsika}~8 has been developed as a complete redesign of the original program. It replaces the historically grown, largely monolithic architecture of \gls{corsika}~7 with a modular C++ framework~\cite{engel2019corsika}. Although \gls{corsika}~8 has reached a physics-complete state and its electromagnetic and hadronic shower simulations have been successfully validated against \gls{corsika}~7, it has not yet replaced the established version for large-scale standard air-shower productions. This is primarily due to remaining performance limitations and the ongoing integration and optimization of experiment-specific components~\cite{corsika8_2026}.
+
+Starting from a primary particle with a specified type, energy, arrival direction, and impact position, \gls{corsika} follows the secondary particles produced during the cascade through the atmosphere. At each propagation step, particles may interact with atmospheric nuclei, decay, lose energy, undergo multiple scattering, or be deflected by the geomagnetic field. The result of a simulated shower is therefore not obtained from a deterministic analytical relation. Instead, it is generated through a sequence of stochastic interaction and transport processes.
+
+The electromagnetic and hadronic shower components are modeled separately. In \gls{corsika}~7, electromagnetic cascades are commonly treated using the \gls{egs} package. It describes processes including electron--positron pair production, bremsstrahlung, ionization losses, multiple scattering, and the transport of electrons, positrons, and photons. Electromagnetic interactions dominate gamma-ray- and electron-induced showers but also constitute a major component of hadronic showers, most prominently through the decay of neutral pions into photons~\cite{egs4}.
+
+\enlargethispage{\baselineskip}
+Hadron-induced showers additionally contain nuclear interactions and the production and decay of mesons and baryons. They generate electromagnetic subshowers as well as muons and neutrinos and exhibit larger fluctuations and more complex spatial structures than purely electromagnetic showers. To simulate these interactions, \gls{corsika} provides interfaces to several phenomenological hadronic interaction models. Available high-energy models include different versions of QGSJET, EPOS, SIBYLL, DPMJET, and VENUS, whereas lower-energy interactions can be modeled using packages such as UrQMD, FLUKA, or GHEISHA. The separation into low- and high-energy regimes reflects the different physical approximations and experimental constraints relevant at different center-of-mass energies~\cite{heck1998corsika}.
+
+For \gls{iact} simulations, an accurate description of the atmosphere is essential because it acts both as the target material in which the air shower develops and as the emission and propagation medium for Cherenkov light. The atmospheric density profile affects the particle interaction lengths and the altitude of the shower maximum, while the altitude-dependent refractive index determines the Cherenkov threshold and emission angle. In \gls{corsika}, particle trajectories are divided into segments between interactions, decays, and deflections in the geomagnetic field. These track segments are then passed to the routines responsible for calculating the Cherenkov emission~\cite{phd_max}. For detailed \gls{iact} simulations, this treatment is extended by the IACT/ATMO package. It provides finely tabulated atmospheric density and refractive-index profiles, accounts for the atmospheric refraction of Cherenkov photons, and represents the telescopes at their actual array positions by fiducial spheres enclosing their reflectors~\cite{iactatmo}. Cherenkov-photon bunches intersecting these spheres are stored in the \texttt{eventio}~\cite{eventio} format for the subsequent detector simulation with \texttt{sim\_telarray}.
+
+A major optimization provided by the IACT/ATMO interface is the possibility of reusing an individual air shower. For each reuse, the complete telescope array is displaced randomly with respect to the nominal shower core. This is equivalent to placing the same shower at different impact positions relative to the array and therefore generates several detector events from a single simulated particle cascade. Since the computational cost of the shower development and Cherenkov-light production is incurred only once, shower reuse can substantially reduce the required computing time. However, the resulting events are not fully statistically independent because they share the same underlying shower development~\cite{phd_max}.
+
+The Cherenkov-photon output generated by \gls{corsika} is subsequently passed to \texttt{sim\_telarray}, which models the response of an array of \glspl{iact}. The simulation includes the atmospheric transmission between the photon emission point and the telescope, the telescope structure and shadowing, the mirror geometry and reflectivity, the optical \gls{psf}, and the camera geometry. It further accounts for the wavelength-dependent photon-detection efficiency, photoelectron generation, electronic pulse shapes, gain channels, \gls{nsb}, trigger logic, digitization, and readout. The resulting simulated events therefore contain detector-level information in a form that closely resembles the data recorded during real observations~\cite{iactatmo}.
+
+\subsection{The PROD6 simulation model}
+
+For \gls{ctao}, several generations of large-scale \gls{mc} productions have been performed throughout the design and construction phases. Each production is based on a defined simulation model that combines the site properties, atmospheric profiles, telescope positions, and array layouts with detailed models of the telescope optics, cameras, trigger systems, and readout electronics. The analyses presented in this thesis use the sixth major simulation generation, referred to as \emph{PROD6}~\cite{ctao_prod6_simulation_models}.
+
+At the air-shower level, the differences between the previous PROD5 production and PROD6 are comparatively small. The publicly released PROD5 performance simulations were generated using \gls{corsika}~7.71, whereas PROD6 uses version 7.7550. Both productions employ the \texttt{qgs2} build configuration of the IACT/ATMO package, corresponding to QGSJET-II-04 for high-energy hadronic interactions and UrQMD at lower energies. In both cases, electromagnetic cascades are simulated using \gls{egs}. The transition to PROD6 therefore does not introduce a fundamental change in the electromagnetic or hadronic interaction models used for the shower development. The newer \gls{corsika} version mainly contains incremental corrections and technical updates, while the physical shower model relevant for this analysis remains largely consistent with PROD5.
+
+The more substantial changes are found in the observatory and detector models used by \texttt{sim\_telarray}. For the \glspl{lst}, which dominate the low-energy performance relevant to this thesis, PROD6 uses telescope-specific mirror-reflectivity curves and includes an additional degradation factor for the mirror throughput. Together, these changes result in a noticeably lower modeled optical throughput than in PROD5. The \gls{lst} optical model was also updated. Its optical \gls{psf} parameterization was retuned to better reproduce later \gls{lst}-1 measurements, including revised distributions for the mirror reflection angles and alignment fluctuations. The effective focal length used for the subsequent image analysis was likewise updated. In addition, the camera model contains updated single-photoelectron spectra, pulse shapes, pixel-to-pixel response variations, \gls{nsb} rates, and trigger thresholds. The \gls{mst} models were likewise updated, most notably through newer mirror-reflectivity and photomultiplier-efficiency measurements, which increase the modeled photon-detection efficiency of the northern NectarCam telescopes. Consequently, PROD6 should not be regarded as a simple repetition of PROD5 with a newer \gls{corsika} release, but as an updated representation of the planned observatory hardware and its possible array configurations. These detector-level changes directly affect the trigger probability, telescope multiplicity, effective collection area, reconstruction quality, and background rejection and are therefore particularly relevant for the sensitivity studies presented in this chapter~\cite{ctao_prod5_irfs,ctao_prod5_simulation_models,ctao_prod6_simulation_models}.
+
+Based on this updated PROD6 detector model, the present analysis uses simulations of point-like and diffuse gamma rays, as well as the relevant charged cosmic-ray background components, namely protons and electrons. The generated particles follow power-law energy distributions that are generally harder than their physical spectra in order to provide sufficient statistics at the highest energies. The charged background particles and diffuse gamma rays are simulated over a finite view cone around the telescope pointing direction, whereas the point-like gamma rays are generated on-axis at the center of the \gls{fov}. The diffuse gamma-ray simulations are used in analysis steps that require gamma-ray events distributed over the \gls{fov}, while the point-like gamma-ray simulations provide the signal sample for the final point-source performance evaluation. All data sets correspond to dark-sky observation conditions. The nominal \gls{nsb} is included in the detector simulation and no additional \gls{nsb} contribution was added during the subsequent \acrshort{dl}1 preprocessing. The principal generation parameters are summarized in \autoref{tab:prod6_mc}.
+
+\begin{table}[h!]
+  \centering
+  \caption[Properties of the PROD6 \glsentryshort{mc} simulations]{
+    Principal generation parameters and data-set properties of the PROD6
+    \acrshort{mc} simulations used in this thesis. The spectral index refers
+    to the simulated differential energy distribution before reweighting
+    to a physical particle spectrum.
+    The disk space gives the summed size of the corresponding preprocessed
+    \acrshort{dl}1 files. Where two values are given, they correspond to azimuth
+    angles of \SI{0}{\degree} (top) and \SI{180}{\degree} (bottom).
+  }
+  \label{tab:prod6_mc}
+
+  \resizebox{\textwidth}{!}{%
+    \begin{tabular}{
+      >{\bfseries\boldmath}l
+      c
+      c
+      c
+      c
+    }
+      \toprule
+      \textbf{Parameter} &
+      \textbf{Point-like gamma ray} &
+      \textbf{Diffuse gamma ray} &
+      \textbf{Proton} &
+      \textbf{Electron} \\
+      \midrule
+      $\symbfit{E}_{\symbfup{min}}$ / \unit{\tera\electronvolt}
+        & \num{0.003} & \num{0.003} & \num{0.008} & \num{0.003} \\
+      $\symbfit{E}_{\symbfup{max}}$ / \unit{\tera\electronvolt}
+        & \num{330} & \num{330} & \num{600} & \num{330} \\
+      Spectral index
+        & \num{-2} & \num{-2} & \num{-2} & \num{-2} \\
+      View-cone radius / \unit{\degree}
+        & \num{0} & \num{10} & \num{10} & \num{10} \\
+      Zenith / \unit{\degree}
+        & \num{20} & \num{20} & \num{20} & \num{20} \\
+      Azimuth / \unit{\degree}
+        & \shortstack{\num{0} \\ \num{180}}
+        & \shortstack{\num{0} \\ \num{180}}
+        & \shortstack{\num{0} \\ \num{180}}
+        & \shortstack{\num{0} \\ \num{180}} \\
+      \midrule
+      $\symbfit{N}_{\symbfup{events}}$
+        & \shortstack{\num{5521086} \\ \num{6181071}}
+        & \shortstack{\num{4322025} \\ \num{4700794}}
+        & \shortstack{\num{15806391} \\ \num{16442455}}
+        & \shortstack{\num{723275} \\ \num{810585}} \\
+
+      $\symbfit{N}_{\symbfup{files}}$
+        & \shortstack{\num{2029} \\ \num{2032}}
+        & \shortstack{\num{10922} \\ \num{10805}}
+        & \shortstack{\num{25253} \\ \num{25200}}
+        & \shortstack{\num{864} \\ \num{861}} \\
+      Shower reuse
+        & \num{10} & \num{20} & \num{20} & \num{20} \\
+      Disk space / \unit{\giga\byte}
+        & \shortstack{\num{289} \\ \num{320}}
+        & \shortstack{\num{492} \\ \num{530}}
+        & \shortstack{\num{973} \\ \num{1008}}
+        & \shortstack{\num{43} \\ \num{47}} \\
+      \bottomrule
+    \end{tabular}%
+  }
+\end{table}
+
+
+The analysis in this thesis did not start directly from the simtel output of \texttt{sim\_telarray}. Instead, it used centrally preprocessed \acrshort{dl}1 files produced through the \texttt{CTADIRAC} infrastructure. The preprocessing from simtel to \acrshort{dl}1 was performed with the \texttt{ctapipe-process} tool from \texttt{ctapipe} version 0.23 using the configuration referenced in Appendix~\ref{app:config:central_preprocessing}. At the time this work was carried out, the available simulations were limited to a zenith angle of \SI{20}{\degree}, with both northward and southward pointing configurations corresponding to azimuth angles of \SI{0}{\degree} and \SI{180}{\degree}, respectively. Furthermore, in addition to the diffuse gamma-ray simulations, only on-axis point-like gamma-ray simulations were available.
+
+\section{Automated Sensitivity Generation with \texttt{sandsnake\_dpps}}
+\label{sec:sandsnake_dpps}
+
+Scientific progress is inherently cumulative. As Isaac Newton famously expressed it in a letter to Robert Hooke, ``If I have seen further it is by standing on ye sholders of Giants.''\footnote{Isaac Newton, in a letter to Robert Hooke dated 5 February 1675/6, the original manuscript of which is held by the Historical Society of Pennsylvania~\cite{newton1676}. The metaphor predates Newton by several centuries and is attributed to Bernard of Chartres by John of Salisbury in his \textit{Metalogicon} (1159, Book III, Chapter 4)~\cite{salisbury1159}.} New scientific results build on previously established theories, experimental methods, software, simulations, and measurements. For this cumulative process to function, results must be documented in sufficient detail that subsequent researchers can understand, verify, and reproduce them. Reproducibility is therefore not limited to preserving final numerical results or analysis plots. It also requires the complete computational procedure, including the software versions, configuration parameters, input data, intermediate products, and dependencies between the individual processing steps.
+
+The analysis chain considered in this work illustrates the complexity of this requirement. Starting from simulated telescope data, the calculation of differential point-source sensitivities involves image cleaning and parameterization, the training and application of machine-learning models, the stereoscopic reconstruction of air-shower properties, event selection and cut optimization, the generation of \glspl{irf}, and finally the calculation and visualization of the sensitivities. Each of these processing stages is controlled by numerous configuration parameters. Furthermore, the analysis has to be repeated for several telescope pointings, observation times, and array configurations. The resulting processing campaign comprises tens of thousands of input and intermediate files. Manually executing and documenting these steps would be both error-prone and difficult to reproduce consistently. A structured workflow-management system is therefore inevitable.
+
+The functionality available in \texttt{ctapipe} has expanded considerably in recent years. Following the implementation of the machine-learning-based event-reconstruction framework and the tools for event-selection optimization and \gls{irf} generation, most components required for a standard \gls{mc} performance analysis became available directly within \texttt{ctapipe}. Consequently, these tools and components could be combined into a continuous \gls{mc} performance-analysis chain from preprocessed simulated \acrshort{dl}1 data to high-level sensitivity estimates. For this purpose, the software package \texttt{sandsnake\_dpps} was developed as part of this thesis. It is based on the Snakemake workflow-management system and automates the processing chain used in this work from centrally preprocessed \acrshort{dl}1 files to reconstructed events, optimized event-selection criteria, \glspl{irf}, and differential sensitivities. Snakemake represents the subsequent analysis workflow as a \glsentrylong{dag}, in which files correspond to nodes and processing rules define the transformations and dependencies between them. Based on the requested output targets, Snakemake resolves this graph and executes only the rules required to produce missing or outdated files.
+
+\texttt{sandsnake\_dpps} is not the operational \gls{dpps} of \gls{ctao}. It is a research and development workflow created for the analyses presented in this thesis, with the prefix \texttt{sand} reflecting its role as a sandbox for integrating and testing analysis components. Its design nevertheless follows several principles that are also relevant to a distributed observatory processing system, including modular processing stages, traceable dependencies, reusable intermediate products, isolated software environments, and reproducible execution. Within the official \gls{ctao} processing concept, the corresponding reconstruction stages are primarily covered by \textit{DataPipe}, introduced in \autoref{sec:dataflow}, which applies the relevant \texttt{ctapipe}-based processing steps within the observatory infrastructure. DataPipe uses \gls{cwl} to define how these steps are combined into workflows.
+
+The initial version of \texttt{sandsnake\_dpps} was developed specifically for the analyses presented in this thesis. Its primary purpose was to preserve the complete processing procedure and make the reported results reproducible. During the course of the work, the package was substantially refactored to make it usable for additional analyses and by other colleagues. A user-facing configuration layer based on YAML files was introduced to separate the analysis configuration from the implementation of the underlying Snakemake rules. Array configurations, requested output products, input datasets, telescope pointings, observation times, and analysis-specific parameters can therefore be defined without modifying the workflow implementation.
+
+The workflow is target-based. Users specify the final products to be generated, while Snakemake determines all required intermediate processing steps. In addition, a provider system is used to resolve the input files required by individual targets. These providers can either refer to products generated by the current workflow or to externally supplied files. This allows an analysis to begin at an arbitrary supported intermediate \gls{dl} instead of always starting from the original simulation files. Existing \acrshort{dl}1 or \acrshort{dl}2 files, previously trained machine-learning models, optimized event-selection cuts, or externally generated \glspl{irf} can therefore be reused as inputs to a new processing campaign. When resolving a target, the provider system determines whether the corresponding dependency has to be generated within the current workflow or whether an existing product can be used directly. Reusing valid intermediate products substantially reduces the required computing time and facilitates focused studies of individual processing stages.
+
+The package is organized into a central core pipeline and optional analysis-specific extensions. The core pipeline contains the standard sequence of processing steps required to calculate sensitivities. Additional pipelines can extend or modify this sequence through a plugin-like interface. Such extensions may introduce new rules, configurations, input providers, or final targets while reusing the common infrastructure of the core analysis. This design allows dedicated studies to be implemented without duplicating the complete workflow. For example, the influence of alternative low-level image-processing algorithms can be investigated by replacing the corresponding processing stage and propagating the resulting events through the otherwise identical reconstruction and sensitivity chain. The final sensitivity then provides a common high-level performance metric for comparing the algorithms.
+
+Snakemake also provides mechanisms for isolating the software environment of each processing rule. Individual rules can be executed in dedicated Conda environments containing explicitly defined package versions. This enables the workflow to use different software environments for separate processing stages and permits development versions or feature branches of individual packages to be tested without modifying the environment of the complete analysis. In this work, this functionality was used repeatedly to test newly implemented \texttt{ctapipe} tools, components, and reconstruction algorithms within the complete \gls{mc} sensitivity chain. The workflow therefore also served as an integration test for the interaction of newly introduced functionality across multiple \glspl{dl}. Several implementation errors and incompatibilities were identified and corrected through these repeated processing campaigns.
+
+Execution-specific settings are separated from the scientific workflow configuration and are defined through Snakemake profiles and rule-specific resource declarations. These settings describe the computing environment, including the scheduler backend, memory limits, wall-time limits, number of threads, and cluster-specific paths. For large-scale processing, the workflow was connected to the \gls{slurm} using the Snakemake \gls{slurm} executor plugin, allowing independent jobs identified from the dependency graph to be submitted to the cluster in parallel. Snakemake handles the scheduling of dependent processing stages only after the required input files have been produced. This separation allows the same scientific configuration to be executed on different computing systems using site-specific execution profiles.
+
+To ensure the reproducibility of the results presented in this thesis, the analysis branch \texttt{phd\_thesis\_jhackfeld} of \texttt{sandsnake\_dpps}\footnote{\url{https://github.com/Hckjs/sandsnake_dpps/tree/phd_thesis_jhackfeld}} is included as a Git submodule in the accompanying thesis repository\footnote{\url{https://github.com/Hckjs/phd_thesis}}, pinned to a specific commit. The submodule provides the complete workflow configuration, analysis scripts, software-environment definitions and package versions. Instructions for setting up the repository and reproducing the analysis are provided in \autoref{app:reproducibility}. In addition, the relevant workflow and analysis configuration files are included in the appendix of this thesis. The repository and appendix therefore document the computational setup used to produce the results presented in this chapter. For this thesis, a custom fork of \texttt{ctapipe}, based on version \texttt{v0.31.0} with subsequent upstream development changes, was used, incorporating additional fixes for file merging and the use of the \texttt{StereoDispCombiner}~\footnote{\url{https://github.com/Hckjs/ctapipe/tree/phd_thesis}}.
+
+As mentioned in \autoref{sec:prod6_mc}, the present analysis starts from the centrally preprocessed \acrshort{dl}1 files. The calibrated pixel charges and pulse-time estimates stored in these files were therefore retained. The analysis-specific processing began by applying the image-cleaning configuration investigated in this thesis and recalculating the corresponding image parameters. This processing step is described in detail in \autoref{sec:ssdpps:image_processing}. Calibration of the raw camera waveforms and extraction of the pixel-wise charge and pulse time were therefore not repeated.
+
+Following the \acrshort{dl}1 reprocessing, the individual files are merged and divided into statistically independent samples for model training and performance evaluation. The training sample is used exclusively to train the machine-learning models for energy reconstruction, particle classification, and direction reconstruction presented in \autoref{sec:ssdpps:event_reconstruction}. The trained models are subsequently applied to the independent test sample. The telescope-wise reconstruction results are then combined using a newly implemented stereo reconstruction algorithm, which is described in detail in \autoref{sec:ssdpps:stereo_reconstruction}. This resulting test sample is used both to validate the reconstruction performance and to produce the reconstructed event distributions required for the later analysis stages.
+
+A further subdivision is required before optimizing the event-selection criteria and generating the final \glspl{irf} in \autoref{sec:ssdpps:cuts_irf_generation}. The cut optimization evaluates multiple combinations of selection thresholds and therefore risks adapting the selected criteria to statistical fluctuations of the finite simulated sample. Reusing the same events for the subsequent performance evaluation would introduce an optimization bias and could lead to an overly optimistic sensitivity estimate. The reconstructed test sample is therefore divided into statistically independent subsets: one subset is used to determine the event-selection criteria, while the other is reserved for the final \gls{irf} generation and sensitivity evaluation.
+
+The partitioning scheme was identical for all investigated array configurations and was applied separately to each particle type and pointing direction. Complete \acrshort{dl}1 files, rather than individual events, were assigned to the different subsets. The diffuse gamma-ray files were divided into four nominally equal subsets (\SI{25}{\percent} each), used for training the energy regressor, training the direction reconstructor and particle classifier, optimizing the event-selection criteria, and performing the final \gls{irf} generation and sensitivity evaluation, respectively. For the proton sample, \SI{50}{\percent} of the files were used to train the particle classifier, while \SI{25}{\percent} each were assigned to cut optimization and \gls{irf} generation. The point-like gamma-ray and electron samples were not used for model training and were divided equally between cut optimization and \gls{irf} generation. Since the boundaries between the subsets were determined using integer indices, the number of files assigned to an individual subset can differ by one file from the nominal fraction.
+
+The complete \gls{mc} sensitivity workflow was executed for the following array configurations using observation times of \SIlist{0.5;5;50}{\hour}:
+
+\begin{itemize}
+\item \textbf{2 \glspl{lst}:} telescope IDs 1, 4,
+\item \textbf{3 \glspl{lst}:} telescope IDs 1, 4, 3,
+\item \textbf{4 \glspl{lst}:} telescope IDs 1, 4, 3, 2,
+\item \textbf{4 \glspl{lst} + 1 \gls{mst}:} telescope IDs 1, 4, 3, 2, 5,
+\item \textbf{\gls{ctao}-North Alpha array:} telescope IDs 1--11, 14, and 19, corresponding to four \glspl{lst} and nine \glspl{mst}.
+\end{itemize}
+
+Quality criteria can be applied at different stages of the analysis chain to exclude images and events that are unsuitable for reliable parameterization or reconstruction. Depending on the processing stage, these criteria can be used to reject low-quality telescope images, improve the reliability of stereoscopic reconstruction and machine-learning training, and remove events with invalid reconstruction results.
+
+The criteria used in this analysis are summarized in \autoref{tab:quality_criteria}. The complete expressions can be obtained from the configurations of the individual \texttt{ctapipe} processing tools provided in Appendix~\ref{app:config:process}, \ref{app:config:train_models}, \ref{app:config:optimize_cuts}, and \ref{app:config:compute_irf}. The same criteria were applied consistently to all simulation files. They were deliberately chosen as comparatively loose sanity checks rather than optimized selections. Their purpose was to prevent failed reconstruction results, pathological parameter values, and events outside the intended analysis domain from propagating into the final \gls{irf} and sensitivity calculation.
+
+\begin{table}
+    \centering
+    \caption[Quality criteria used in the analysis]{
+        Fixed quality criteria applied at several stages of the
+        \texttt{ctapipe} processing chain. The variable names correspond to
+        those used in the analysis configurations. For the comparison using
+        the \texttt{HillasReconstructor}, the \texttt{disp\_telescopes} and
+        \texttt{disp\_is\_valid} fields were replaced by the corresponding
+        \texttt{HillasReconstructor\_telescopes} and
+        \texttt{HillasReconstructor\_is\_valid} fields.
+    }
+    \label{tab:quality_criteria}
+    \begin{tabular}{@{}
+        >{\raggedright\arraybackslash}p{0.20\textwidth}
+        >{\raggedright\arraybackslash}p{0.36\textwidth}
+        >{\raggedright\arraybackslash}p{0.34\textwidth}
+        @{}
+    }
+        \toprule
+        \textbf{Processing stage}
+        & \textbf{Selection criteria}
+        & \textbf{Purpose} \\
+        \midrule
+
+        \textbf{Image parameterization}
+        & \path{np.count_nonzero(image)} $> 2$;
+          \path{image.sum()} $> 50$
+        & Require at least three nonzero pixels and sufficient total charge
+          in the cleaned image. \\
+
+        \textbf{Hillas stereo reconstruction}
+        & \path{hillas_intensity} $> 80$;
+          \path{hillas_width} $> 0$;
+          \path{hillas_length} $> 0$;
+          \path{morphology_n_pixels} $> 3$;
+          \path{leakage_intensity_width_2} $< 0.2$
+        & Retain sufficiently bright, nondegenerate, and well-contained
+          telescope images for the stereoscopic reconstruction. \\
+
+        \textbf{Model training}
+        & \path{HillasReconstructor_is_valid} and the telescope-wise
+          criteria above
+        & Exclude invalid reconstruction results and unreliable image
+          parameters from the training samples. \\
+
+        \textbf{Cut optimization and \gls{irf} generation}
+        & At least two nonzero entries in \path{disp_telescopes};
+          \path{RandomForestClassifier_is_valid};
+          \path{disp_is_valid};
+          \path{RandomForestRegressor_is_valid}
+        & Require a valid stereoscopic \acrshort{dl}2 event before event-selection
+          optimization and \gls{irf} calculation. \\
+
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+An exhaustive optimization of all configurable parameters throughout the analysis chain was not performed. Most parameters were instead adopted from established defaults or selected using heuristic choices that had proven effective in previous analyses. Systematically optimizing the large number of interacting parameters across all processing stages and array configurations would require a dedicated study and therefore exceeds the scope of this work.
+
+\clearpage
+
+\subsection{Image Processing}
+\label{sec:ssdpps:image_processing}
+
+Building on the preprocessing strategy outlined above, the centrally produced \acrshort{dl}1 files were reprocessed with \texttt{ctapipe-process} to generate new \acrshort{dl}1 data products using the image-cleaning algorithm described in \autoref{sec:image_cleaning_and_parameterization}. The processing reused the stored pixel charges and pulse-time estimates without repeating the preceding calibration and waveform-extraction stages. The configuration used for this step is listed in Appendix~\ref{app:config:process}.
+
+For the analysis presented in this work, the \texttt{NSBImageCleaner} was used instead of the conventional tail-cuts-only configuration applied during the central preprocessing. The cleaner retains the charge-based tail-cuts selection as its initial step and subsequently applies additional criteria based on the temporal consistency of neighboring pixels and their charge relative to the brightest part of the image for sufficiently bright images. In observational data, the picture thresholds can additionally be adjusted on a pixel-wise basis using pedestal fluctuations measured from interleaved monitoring events.
+
+The latter functionality was not required for the simulated data used throughout this analysis. The used simulations represent nominal dark-sky conditions with the corresponding \gls{nsb}, but do not include additional spatially varying optical background from sources within the \gls{fov}. No interleaved pedestal information is therefore available from which pixel-dependent thresholds could be derived and fixed picture thresholds were used instead. The effect of dynamically derived thresholds on the image cleaning and reconstruction performance of \gls{lst}-1 Crab Nebula observations was already investigated in an earlier study \cite{master_hackfeld}.
+
+Under these simulation conditions, only a limited improvement with respect to the conventional tail-cuts cleaning is expected. Since the initial mask of the \texttt{NSBImageCleaner} is itself based on a tail-cuts selection, both approaches reject the majority of low-charge background fluctuations in the same way. The additional cleaning stages can only affect pixels that survive this initial charge-based selection but subsequently fail the temporal-consistency requirement or the additional relative-charge criterion for bright events. For the comparatively homogeneous nominal background represented by the used simulations, the initial tail-cuts selection already provides an efficient suppression of background fluctuations, leaving only a small fraction of pixels for which the additional criteria can modify the cleaned image.
+
+Nevertheless, the \texttt{NSBImageCleaner} was retained for the main analysis because it represents the more realistic cleaning strategy for current analyses and has already been applied successfully to observational \gls{lst}-1 data. Using it throughout the full reconstruction chain therefore also provides an end-to-end integration test of the newly implemented cleaner.
+
+To quantify the resulting effect on the complete analysis chain, the processing was repeated with the conventional tail-cuts cleaning while keeping the remaining analysis procedure unchanged. Separate image parameters, machine-learning models, event reconstructions, optimized event-selection cuts, and \glspl{irf} were generated for both cleaning configurations. The resulting differential point-source sensitivities are compared in \autoref{fig:cleaning_sensitivity_comparison}. Only small differences are observed over the investigated energy range and neither configuration produces a systematic improvement of the sensitivity across the full range. This behavior is consistent with the expected limited influence of the additional cleaning stages under nominal dark-sky simulation conditions.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[width=\textwidth]
+        {plots/sensitivity_image_cleaning_comparison.pdf}
+    \caption[Comparison of the sensitivity obtained with different image-cleaning methods]{
+        Differential point-source sensitivity obtained from otherwise identical
+        analysis chains using the conventional tail-cuts cleaning and the
+        \texttt{NSBImageCleaner}. The simulations correspond to nominal dark-sky
+        conditions without additional spatially varying optical background.
+        The small differences between the two configurations indicate that the
+        additional timing- and intensity-dependent cleaning stages have only a
+        minor effect on the final analysis performance under these conditions.
+    }
+    \label{fig:cleaning_sensitivity_comparison}
+\end{figure}
+
+The absence of a substantial sensitivity improvement for these simulations does not imply that the additional cleaning criteria are ineffective under more challenging background conditions. In particular, charge-based tail cuts alone cannot distinguish a shower pixel from a coincident background fluctuation once both exceed the corresponding charge thresholds. The pulse-time information provides an additional criterion in this case, since the Cherenkov light generated by an air shower generally forms a locally coherent temporal structure across the camera image, whereas unrelated background fluctuations do not follow the same progression.
+
+This behavior is illustrated qualitatively in \autoref{fig:cleaning_comparison_noise}. For this demonstration, additional artificial charge fluctuations were introduced into a selected simulated \SI{1.75}{\tera\electronvolt} telescope image using the \texttt{ImageModifier} provided by \texttt{ctapipe}. The \gls{psf} was left unchanged by setting the smearing factor to zero. An additional noise level of \glsadd{pe}$10\,\mathrm{\glsentryshort{pe}}$ was applied to both dim and bright pixels, resulting in a uniform noise configuration independent of the original pixel charge. In addition, a charge bias of $6\,\mathrm{\glsentryshort{pe}}$ was applied to dim pixels, while the expectation value of the added Poisson noise was subtracted using the corresponding bias-correction option.
+
+\begin{figure}
+    \centering
+    \includegraphics[width=\textwidth]{plots/cleaning_comparison.pdf}
+    \caption[Image-cleaning comparison after introducing artificial charge fluctuations]{
+        Qualitative comparison of the conventional tail-cuts cleaning and the
+        \texttt{NSBImageCleaner} for a selected simulated telescope image after
+        introducing additional artificial charge fluctuations with the
+        \texttt{ImageModifier}. No additional \acrshort{psf} smearing was applied. An
+        additional noise level of $10\,\mathrm{\acrshort{pe}}$ was used for both dim and
+        bright pixels, with a transition charge of $2\,\mathrm{\acrshort{pe}}$, and an
+        additional bias of $6\,\mathrm{\acrshort{pe}}$ was applied to dim pixels. The
+        expectation value of the added Poisson noise was subtracted using the
+        corresponding bias-correction option. The upper row compares the original
+        and modified charge images. The middle row shows the modified charge image
+        and the corresponding pulse-time image, with pixels retained by the
+        conventional tail-cuts cleaning outlined. The bottom row shows the same
+        quantities with the pixels retained by the \texttt{NSBImageCleaner}
+        outlined. Both cleaning configurations use picture and boundary thresholds
+        of $10\,\mathrm{\acrshort{pe}}$ and $5\,\mathrm{\acrshort{pe}}$ and require at least two
+        neighboring picture pixels. The additional \acrshort{nsb} cleaning requires two
+        temporally consistent neighboring pixels within $2\,\mathrm{ns}$ and
+        applies the same bright-image cleaning configuration as used in the main
+        analysis.
+    }
+    \label{fig:cleaning_comparison_noise}
+\end{figure}
+
+The original and modified charge images are shown in the upper row of \autoref{fig:cleaning_comparison_noise}. This modification is used exclusively as an illustrative stress test and is not part of the sensitivity evaluation discussed above. In particular, it does not represent a complete simulation of observations under increased \gls{nsb}, since only the reconstructed pixel charges are modified while the stored pulse-time estimates are retained.
+
+The middle row of \autoref{fig:cleaning_comparison_noise} shows the modified charge image and the corresponding pulse-time image with the pixels selected by the conventional tail-cuts cleaning outlined. A considerable number of artificially enhanced pixels and small groups of pixels pass the charge-based selection in addition to the compact shower image. Since their charges exceed the required thresholds, the tail-cuts criterion alone provides no further information with which to reject them.
+
+The bottom row shows the same modified event after applying the \texttt{NSBImageCleaner}. Starting from the same charge-based selection, the additional local timing requirement rejects most of the isolated and spatially disconnected pixels whose pulse times are inconsistent with neighboring selected pixels. In contrast, the elongated shower image exhibits a coherent temporal progression and is largely retained. The example therefore demonstrates the additional information provided by the pulse-time structure when charge thresholds alone are insufficient to discriminate shower pixels from background fluctuations.
+
+
+
+After cleaning, the selected pixels were parameterized by the \texttt{ImageProcessor}, which recalculated the Hillas and additional image parameters introduced in \autoref{sec:image_cleaning_and_parameterization} from the updated cleaning masks. In addition to these telescope-wise \acrshort{dl}1 parameters, an initial stereoscopic geometry reconstruction was performed with the \texttt{HillasReconstructor}. This reconstruction is based exclusively on the geometry of the parameterized images and does not employ machine-learning models. Each image major axis and the corresponding telescope position define a plane containing an estimate of the shower axis. The pairwise intersections of these planes provide estimates of the shower arrival direction, which are combined using image-dependent weights. For each telescope image $i$, the weight $w_i \coloneqq I_i\,\textit{length}_i/\textit{width}_i$ is the product of its intensity $I_i$ and its elongation, defined as the ratio of its length $\textit{length}_i$ to its width $\textit{width}_i$. The contribution of a telescope pair $(i,j)$ is weighted by the product $w_i w_j$. Consequently, bright and elongated images contribute more strongly to the reconstructed arrival direction than faint or nearly circular images. The shower core is reconstructed from the corresponding image-axis intersections in the ground plane without applying these image weights.
+
+Although the direction estimate of the \texttt{HillasReconstructor} is not used as the final direction reconstruction in this analysis, several of its output quantities provide important input features for the machine-learning models described in \autoref{sec:ssdpps:event_reconstruction}. In particular, the following parameters were retained:
+
+\begin{description}
+
+\item[\texttt{tel\_impact\_distance}]
+The telescope-wise distance between the telescope position and the reconstructed shower core in the ground plane. This parameter describes the impact distance at which the telescope observed the shower. For a given primary energy, the image intensity and morphology depend strongly on this distance, making it particularly important for the energy reconstruction.
+
+\item[\texttt{average\_intensity}]
+The arithmetic mean of the total Hillas image intensities of the telescope images participating in the stereoscopic reconstruction. It represents the average recorded shower brightness across the selected subarray and provides an array-level measure complementary to the individual telescope intensities.
+
+\item[\texttt{h\_max}]
+The reconstructed geometrical altitude of the shower maximum. For each telescope, the Hillas image centroid defines a line of sight originating at the telescope position. The shower maximum is estimated from the common intersection of these lines of sight, with the vertical coordinate providing the height relative to the observatory. In \texttt{ctapipe}, the observatory altitude is added to obtain the vertical height above sea level. The resulting quantity provides a compact measure of the longitudinal shower development and is used as an input feature for both energy reconstruction and gamma--hadron separation.
+
+\end{description}
+
+The resulting reprocessed \acrshort{dl}1 files were then assigned to statistically independent subsets for model training, reconstruction validation, cut optimization, and final \gls{irf} generation. The files within each subset were subsequently merged using the \texttt{ctapipe} \texttt{MergeTool}, reducing file-handling overhead during the following table-based processing stages.
+
+For each investigated array configuration, the merged files were processed once more with the \texttt{allowed\_tels} option of the \texttt{EventSource}. Telescopes not belonging to the selected configuration were thereby removed from the generated events. Merely filtering the telescope-wise tables would not be sufficient because the telescope multiplicity, reconstructed core position, impact distances, average intensity, and shower-maximum estimate can all change when telescopes are excluded. The complete Hillas-based stereoscopic reconstruction was therefore repeated using only the images available in the respective subarray. This procedure ensures that none of the \acrshort{dl}2 input features contains information from telescopes that would not be present in the corresponding physical array configuration.
+
+The resulting HDF5 files contain a self-consistent representation of the selected array configuration, including the reprocessed \acrshort{dl}1 images and image parameters as well as the newly calculated Hillas-based \acrshort{dl}2 geometry. They form the direct input to the training and application of the machine-learning models discussed in the following subsection.
+
+
+\subsection{Event Reconstruction using Machine Learning}
+\label{sec:ssdpps:event_reconstruction}
+
+Based on these reprocessed event parameters, the primary event properties were reconstructed using supervised machine-learning models. The reconstruction comprised the estimation of the primary-particle energy, the classification of the particle type, and the reconstruction of the arrival direction using the DISP method. The underlying reconstruction concepts are introduced in \autoref{sec:event_reconstruction}. The present section therefore focuses on their implementation within the analysis workflow and on the resulting reconstruction performance.
+
+The models were trained using the machine-learning reconstruction components provided by \texttt{ctapipe}, which are based on estimators from \texttt{scikit-learn}. The corresponding command-line tools were \texttt{ctapipe-train-energy-regressor}, \texttt{ctapipe-train-particle-classifier}, and \texttt{ctapipe-train-disp-reconstructor}. All models used in this analysis were \glspl{rf}: regression models were employed for the energy and the DISP--norm value, while classifiers were used for gamma--hadron separation and for resolving the DISP head--tail ambiguity. The complete feature definitions, quality-selection criteria, and model hyperparameters are listed in Appendix~\ref{app:config:train_models}.
+
+The input features consisted primarily of the telescope-wise image parameters calculated in the preceding processing step. These included the Hillas parameters, timing information, leakage and concentration parameters, image-morphology quantities, and statistical properties of the pixel intensities and peak times. For the energy regression and particle classification, these quantities were supplemented by geometric shower parameters obtained with the \texttt{HillasReconstructor}, including the reconstructed \texttt{tel\_impact\_distance}, $h_{\max}$, and the telescope multiplicity of the array event. Additional derived features, such as the product of the image width and length, were generated during model application.
+
+Because the reconstructed telescope- and array-level energies were used as input features for both the DISP reconstruction and the particle classification, the diffuse gamma-ray training sample was divided into two independent subsets. The first subset was used exclusively to train the energy regressor. The resulting model was then applied to the second subset using \texttt{ctapipe-apply-models}. This intermediate separation prevents the downstream models from being trained with energy estimates obtained for events that were themselves used to train the energy regressor. Without this separation, the reconstructed energy supplied to the DISP and classification models could exhibit an unrealistically small reconstruction error and thus lead to an optimistic estimate of their performance. 
+
+The DISP norm and sign models were then trained using diffuse gamma-ray events from the second subset, for which the primary-particle energy had previously been reconstructed. For the particle classifier, the corresponding diffuse gamma-ray sample was combined with a proton sample, with gamma rays representing the signal class and protons the background class. The training sample was balanced to contain equal signal and background fractions. For each model, the training tool performed a five-fold cross-validation on the respective training sample.
+
+Within each reconstruction component, an individual estimator was trained for every telescope type. Consequently, the telescope-wise reconstruction for \glspl{lst} and \glspl{mst} was performed using separate models that could account for differences in camera geometry, optical properties, image scales, and characteristic image-parameter distributions. In addition, the complete set of models was trained independently for each investigated subarray configuration. This was necessary because several input quantities are defined with respect to the complete array event and therefore depend on the number and types of participating telescopes as described in the previous section.
+
+After training, the energy, particle-classification, and DISP models were applied to the statistically independent validation sample using \texttt{ctapipe-apply-models}. In contrast to the event-wise reconstruction available through \texttt{ctapipe-process}, this tool operates directly on the stored event tables and predicts the reconstructed quantities in chunks. The table-wise approach avoids repeating the complete event loop and is therefore substantially more efficient when processing already parameterized \gls{mc} files. Event-wise application through \texttt{ctapipe-process} remains appropriate when processing starts at a lower \gls{dl}, since calibration, image processing, parameterization, and reconstruction can then be performed within the same event loop.
+
+The following performance evaluation considers the telescope-wise machine-learning predictions for the \gls{ctao}-North alpha configuration before their final stereoscopic combination. The corresponding plots for the investigated intermediate subarray configurations are provided in the appendix in \autoref{app:rf_energy_subarrays}, \autoref{app:rf_particle_subarrays}, and \autoref{app:rf_disp_subarrays}.
+
+\paragraph{Energy Reconstruction}
+
+The energy-migration matrix in \autoref{fig:rf_energy_migration} shows the reconstructed energy as a function of the simulated primary energy. An ideal reconstruction would be concentrated along the diagonal, while the width of the distribution around the diagonal represents the event-by-event dispersion. A systematic displacement of the distribution above or below the diagonal indicates an over- or underestimation of the primary energy, respectively.
+
+\begin{figure}[!b]
+    \centering
+    \includegraphics[
+        page=1,
+        width=\textwidth
+    ]{build/plots/full_array_energy_performances.pdf}
+    \caption{
+        Energy migration matrix of the telescope-wise energy reconstruction
+        evaluated on simulated point-like gamma-ray events.
+        The matrix shows the conditional probability
+        \(P(E_{\mathrm{reco}} \mid E_{\mathrm{true}})\)
+        as a function of true and reconstructed energy.
+        Each true-energy bin is normalized independently.
+        The dashed diagonal indicates perfect energy reconstruction with
+        \(E_{\mathrm{reco}} = E_{\mathrm{true}}\).
+        The results are shown for the northern Alpha array configuration,
+        consisting of four \acrshortpl{lst} and nine \acrshortpl{mst} for south-pointing observations.
+    }
+    \label{fig:rf_energy_migration}
+\end{figure}
+
+The energy resolution and bias in \autoref{fig:rf_energy_bias_resolution} provide complementary one-dimensional summaries of the migration matrices. The resolution quantifies the characteristic width of the relative reconstruction error as a function of true energy, whereas the bias describes its central value.
+
+\begin{figure}[!b]
+    \centering
+
+    \includegraphics[
+        page=2,
+        width=\linewidth
+    ]{build/plots/full_array_energy_performances.pdf}
+
+    \vspace{0.5em}
+
+    \includegraphics[
+        page=3,
+        width=\linewidth
+    ]{build/plots/full_array_energy_performances.pdf}
+
+    \caption{
+      Performance of the telescope-wise energy reconstruction for \acrshortpl{lst} and
+        \acrshortpl{mst} as a function of true energy.
+        The energy bias (\textbf{top}) quantifies the systematic deviation of the
+        reconstructed energy from the true energy, while the energy resolution
+        (\textbf{bottom}) characterizes the spread of the reconstructed energies.
+        The values are evaluated independently in logarithmic true-energy bins,
+        with the horizontal extent of each line indicating the corresponding
+        bin width.
+        The results are shown for the northern Alpha array configuration,
+        consisting of four \acrshortpl{lst} and nine \acrshortpl{mst} for south-pointing observations.
+}
+    \label{fig:rf_energy_bias_resolution}
+    \label{fig:rf_energy_bias}
+    \label{fig:rf_energy_resolution}
+\end{figure}
+
+\begin{figure}
+    \centering
+
+    \includegraphics[
+        page=4,
+        width=\textwidth
+    ]{build/plots/full_array_energy_performances.pdf}
+
+    \vspace{0.5em}
+
+    \includegraphics[
+        page=5,
+        width=\textwidth
+    ]{build/plots/full_array_energy_performances.pdf}
+
+    \caption{
+        Feature importances of the seven most important input features for the
+        telescope-wise energy regressors of the \acrshortpl{lst} (\textbf{top}) and \acrshortpl{mst} (\textbf{bottom}).
+        The individual points show the feature importance obtained for the
+        individual decision trees of the respective \acrshortpl{rf}.
+        The boxplots summarize the resulting distributions, while the blue vertical lines indicate the medians. The black
+        markers indicate their mean values.
+        The results are shown for the northern Alpha array configuration,
+        consisting of four \acrshortpl{lst} and nine \acrshortpl{mst}, for south-pointing observations.
+    }
+    \label{fig:rf_energy_feature_importance}
+    \label{fig:rf_energy_features_lst}
+    \label{fig:rf_energy_features_mst}
+\end{figure}
+
+At the lowest energies, the reconstructed energies are systematically overestimated. This behavior can be understood as a survivorship-type selection bias, since only showers producing sufficiently bright and well-reconstructed images pass the reconstruction requirements in this regime, preferentially selecting upward fluctuations in image intensity. At the highest energies, the opposite trend is observed. The reconstructed energy is increasingly underestimated. Here, large shower images can extend beyond the camera \gls{fov}, such that part of the Cherenkov light is not recorded and the image intensity no longer provides a complete measure of the shower energy. Both effects are visible for \glspl{lst} and \glspl{mst}, but occur at systematically higher energies for the \glspl{mst}. At low energies, this shift mainly reflects the higher energy threshold and characteristic operating range of the \glspl{mst}. At high energies, the larger camera \gls{fov} of the \glspl{mst} additionally reduces image truncation, allowing shower images to remain fully contained up to higher primary energies.
+
+The corresponding feature importances are shown in \autoref{fig:rf_energy_feature_importance}. Separate importances are reported for the \gls{lst} and \gls{mst} regressors because the relative information carried by the input parameters can differ between telescope types. The individual points represent the feature importance obtained from each individual decision tree of the respective \gls{rf} ensembles. The boxplots summarize these distributions, with the box extending from the first to the third quartile and the vertical line inside the box indicating the median. The black marker denotes the arithmetic mean of the individual tree importances, while the whiskers extend to the most extreme values within 1.5 times the interquartile range. For both telescope families, \texttt{peak\_time\_std} provides the largest contribution, followed by quantities related to the image intensity and reconstructed shower geometry. The overall ranking is similar for \glspl{lst} and \glspl{mst}, although the relative importance of individual parameters changes between the two telescope types.
+
+The corresponding energy-reconstruction performances for the smaller subarray configurations are shown in the appendix in \autoref{app:rf_energy_subarrays}. Overall, they exhibit the same qualitative behavior as the full northern Alpha array. In the central energy range, where most events are well reconstructed, the energy bias remains close to zero and the resolution is very similar between the different configurations. The characteristic overestimation close to the low-energy threshold and the increasing underestimation at the highest energies are also present in all subarrays, although the magnitude of the deviations in the sparsely populated edge bins varies between configurations. The feature importances likewise remain broadly consistent, with \texttt{peak\_time\_std} being the dominant input parameter. Thus, reducing the number of telescopes does not introduce a qualitatively different behavior of the telescope-wise energy estimator. The main differences are confined to the edges of its effective energy range.
+
+\clearpage
+
+\paragraph{Particle Classification}
+
+To evaluate the particle-classification performance for on-axis observations, point-like gamma-ray events are compared with proton events restricted to a true \gls{fov} offset of less than \SI{1.0}{\degree}. This selection ensures that the evaluation focuses on events close to the telescope pointing direction, avoiding contributions from protons at larger camera offsets.
+
+The normalized gammaness-score distributions in \autoref{fig:rf_particle_gammaness} show the degree to which the two event populations can be separated. Events toward the gamma-like end of the classifier output are preferentially retained by the event-selection cuts introduced in \autoref{sec:ssdpps:cuts_irf_generation}, whereas events toward the proton-like end are rejected. The overlap between the distributions represents events for which the available image and shower parameters do not permit an unambiguous classification.
+
+\begin{figure}
+  \centering
+  \includegraphics[
+    page=1,
+    width=\textwidth
+  ]{build/plots/full_array_particle_type_performances.pdf}
+  \caption[
+    Gammaness distributions of the mono particle classifier
+  ]{
+    Distributions of the telescope-wise gammaness scores predicted by the
+    particle classifier for simulated point-like gamma-ray events and
+    proton events restricted to a \gls{fov} offset below
+    \SI{1.0}{\degree}.
+    The distributions are shown separately for \acrshortpl{lst} and \acrshortpl{mst}
+    and are normalized to probability densities.
+    Gamma-ray events predominantly receive scores close to one, whereas
+    proton events are concentrated toward zero, demonstrating the
+    gamma--hadron separation achieved by the classifier.
+    The results are obtained for the \acrshort{ctao}-North alpha array configuration
+    and southward pointing.
+  }
+  \label{fig:rf_particle_gammaness}
+\end{figure}
+
+The \gls{roc} curve in \autoref{fig:rf_particle_roc} displays the gamma-ray efficiency as a function of the fraction of proton events that pass the corresponding classifier threshold.
+
+\clearpage
+
+% Allow enough wrapped lines for the display equations and the full caption.
+\begin{wrapfigure}[28]{l}{0.5\textwidth}
+  \centering
+  \captionsetup{width=\linewidth}
+  \includegraphics[
+    page=2,
+    width=\linewidth
+  ]{build/plots/full_array_particle_type_performances.pdf}
+  \caption[
+    \glsentryshort{roc} curves of the mono particle classifier
+  ]{
+    \acrshort{roc} curves for the \acrshort{lst} and \acrshort{mst} particle classifiers
+    for the northern Alpha array under south-pointing observations.
+    Point-like gamma rays are compared with protons within
+    \SI{1.0}{\degree} of the pointing direction.
+    The dashed diagonal denotes random classification; the legends give
+    the corresponding \acrshort{auc} values.
+  }
+  \label{fig:rf_particle_roc}
+\end{wrapfigure}
+These quantities correspond to the true-positive rate and false-positive rate and are defined as
+
+\begin{align}
+    \epsilon_{\gamma}
+    &\coloneqq
+    \frac{N_{\gamma,\mathrm{accepted}}}
+         {N_{\gamma,\mathrm{total}}}
+    =
+    \mathrm{TPR},
+    \\
+    \epsilon_{p}
+    &\coloneqq
+    \frac{N_{p,\mathrm{accepted}}}
+         {N_{p,\mathrm{total}}}
+    =
+    \mathrm{FPR}.
+\end{align}
+
+Its \gls{auc}, $\mathrm{\glsentryshort{auc}}=\texttt{0.956}$ for \glspl{lst} and $\mathrm{\glsentryshort{auc}}=\texttt{0.961}$ for \glspl{mst}, provides a threshold-independent summary of the classification performance. A value close to unity corresponds to an almost complete separation of the two classes, whereas a value of $0.5$ corresponds to the performance expected from random guessing.
+
+
+
+For the particle classifiers, the most important features shown in \autoref{fig:rf_particle_feature_importance} are largely related to the longitudinal and lateral shower development. For the \gls{lst} classifier, the reconstructed shower maximum height and the image width show the largest mean feature importances, followed by the timing deviation and the reconstructed impact distance. For the \gls{mst} classifier, the image width is the dominant feature, with the shower maximum height and timing deviation also contributing strongly. The overall ranking is therefore similar for both telescope types, although the relative importance of the individual features differs somewhat between \glspl{lst} and \glspl{mst}.
+
+\begin{figure}
+  \centering
+
+  \includegraphics[
+    page=3,
+    width=\textwidth
+  ]{build/plots/full_array_particle_type_performances.pdf}
+
+  \vspace{0.5em}
+
+  \includegraphics[
+    page=4,
+    width=\textwidth
+  ]{build/plots/full_array_particle_type_performances.pdf}
+
+  \caption[
+    Feature importances of the mono particle classifiers
+  ]{
+    Feature importances of the \acrshort{rf} particle classifiers trained
+    for \acrshortpl{lst} (\textbf{top}) and \acrshortpl{mst} (\textbf{bottom}).
+    Each semi-transparent point represents the importance assigned to the
+    corresponding feature by an individual decision tree.
+    The boxes indicate the interquartile ranges of the tree-wise
+    distributions, the vertical lines mark their medians, and the black
+    markers show the mean feature importances.
+    Only the seven features with the largest mean importances are shown.
+    The results are obtained for the \acrshort{ctao}-North alpha array configuration
+    and southward pointing.
+  }
+  \label{fig:rf_particle_feature_importance}
+  \label{fig:rf_particle_feature_importance_lst}
+  \label{fig:rf_particle_feature_importance_mst}
+\end{figure}
+
+The particle-classification performance is also consistent across the other investigated subarray configurations. The \gls{roc} curve remains nearly unchanged between the different subarrays, with only small variations in the corresponding \glsentryshort{auc} values. The feature-importance distributions likewise show a stable picture, with the reconstructed shower maximum, image width, and timing information generally providing the dominant contributions. The corresponding performance and feature-importance plots for the additional subarray configurations are provided in the appendix in \autoref{app:rf_particle_subarrays}.
+
+\clearpage
+
+\paragraph{DISP reconstruction}
+
+The energy-dependent performance of the DISP regressor and the SIGN classifier are shown in \autoref{fig:disp_performance} for the \glspl{lst} and \glspl{mst}. The upper panel shows the accuracy of the SIGN classifier, defined as the fraction of correctly classified events,
+
+\begin{equation}
+    \mathrm{Accuracy}_{\mathrm{SIGN}}
+    \coloneqq
+    \frac{1}{N}
+    \sum_{i=1}^{N}
+    \mathbb{1}
+    \left[
+        \operatorname{sgn}
+        \left(
+            \mathrm{DISP}_{i,\mathrm{true}}
+        \right)
+        =
+        \operatorname{sgn}
+        \left(
+            \mathrm{DISP}_{i,\mathrm{reco}}
+        \right)
+    \right],
+\end{equation}
+
+where $\mathbb{1}$ denotes the indicator function, which equals one if the predicted and true DISP signs agree and zero otherwise. An accuracy of unity therefore corresponds to a correct resolution of the head--tail ambiguity for all events in a given energy bin, whereas a value of $0.5$ corresponds to random guessing. As discussed in \autoref{sec:event_reconstruction}, resolving the head--tail ambiguity is particularly challenging at low energies, where the shower images contain less signal and the image asymmetries and timing information used to distinguish the two possible directions are less pronounced. This is reflected in the reduced SIGN accuracy toward the lowest energies. The lower panel shows the coefficient of determination, $R^2$, for the regression of the absolute DISP magnitude. For the DISP regression, it is defined as
+
+\begin{equation}
+    R^2_{\mathrm{DISP}}
+    \coloneqq
+    1
+    -
+    \frac{
+        \sum_{i=1}^{N}
+        \left(
+            \left|\mathrm{DISP}_{i,\mathrm{true}}\right|
+            -
+            \left|\mathrm{DISP}_{i,\mathrm{reco}}\right|
+        \right)^2
+    }{
+        \sum_{i=1}^{N}
+        \left(
+            \left|\mathrm{DISP}_{i,\mathrm{true}}\right|
+            -
+            \overline{\left|\mathrm{DISP}_{\mathrm{true}}\right|}
+        \right)^2
+    },
+\end{equation}
+
+where $\overline{\left|\mathrm{DISP}_{\mathrm{true}}\right|}$ denotes the mean true absolute DISP value within the respective energy bin. The coefficient therefore quantifies how well the variation of the true $|\mathrm{DISP}|$ values is reproduced by the regressor. A value of $R^2=1$ corresponds to a perfect prediction, while $R^2=0$ indicates a performance equivalent to predicting the mean true $|\mathrm{DISP}|$ value for all events within the respective energy bin. Negative values indicate a performance worse than this constant prediction. The SIGN classification reaches accuracies close to unity over most of the covered energy range for both telescope types. The $|\mathrm{DISP}|$ regression also shows good performance over a broad energy range, although the $R^2$ values obtained for the \glspl{lst} decrease noticeably toward the highest energies, while the \gls{mst} performance remains more stable. This behavior is partly related to the smaller \gls{lst} \gls{fov}, which limits the range of observable true $|\mathrm{DISP}|$ values and therefore reduces the variance of the regression target within the corresponding energy bins. Since the $R^2$ score is normalized by this target variance, even moderate absolute reconstruction errors can result in strongly reduced $R^2$ values. In addition, increasingly truncated images and the proximity to the boundaries of the parameter space covered during training may further degrade the reconstruction.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[
+        page=1,
+        width=\textwidth
+    ]{build/plots/full_array_disp_performances.pdf}
+    \caption{
+        Performance of the telescope-wise DISP reconstruction for the
+        \acrshort{ctao}-North Alpha array configuration, consisting of four \acrshortpl{lst} and
+        nine \acrshortpl{mst} for South-pointing observations.
+        The upper panel shows the classification accuracy of the reconstructed
+        DISP sign as a function of true gamma-ray energy for both telescope types.
+        The lower panel shows the coefficient of determination ($R^2$) for the
+        regression of the $|\mathrm{DISP}|$.
+        Only energy bins containing at least 50 events are shown.
+    }
+    \label{fig:disp_performance}
+\end{figure}
+
+The resulting telescope-wise directional reconstruction is illustrated in \autoref{fig:disp_theta2}. The normalized $\theta^2$ distributions are strongly peaked toward zero for both telescope types, showing that the reconstructed directions are generally concentrated close to the true source position. The \gls{lst} and \gls{mst} distributions are very similar, with the \gls{mst} distribution showing a slightly larger fraction of events in the smallest $\theta^2$ bin. Here, $\theta$ denotes the angular separation between the true and the individually reconstructed telescope direction.
+
+The corresponding reconstructed directions in \gls{fov} coordinates are shown in \autoref{fig:disp_reco_fov} for three intervals of true gamma-ray energy. At the lowest energies, the reconstructed directions exhibit a broad distribution around the true point-source position for both \glspl{lst} and \glspl{mst}. With increasing energy, the distributions become increasingly concentrated around the true source position, reflecting the improved directional reconstruction for brighter and better-defined shower images. No pronounced systematic displacement of the reconstructed direction from the true source position is visible in any of the shown energy intervals.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[
+        page=2,
+        width=\textwidth
+    ]{build/plots/full_array_disp_performances.pdf}
+    \caption{
+        Normalized $\theta^2$ distributions of the telescope-wise reconstructed
+        gamma-ray directions for \acrshortpl{lst} and \acrshortpl{mst} of the \acrshort{ctao}-North Alpha array
+        configuration for South-pointing observations.
+        The angular separation is calculated between the true and reconstructed
+        direction of each individual telescope prediction.
+    }
+    \label{fig:disp_theta2}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[
+        page=3,
+        width=\textwidth
+    ]{build/plots/full_array_disp_performances.pdf}
+    \caption{
+        Distributions of the telescope-wise reconstructed gamma-ray directions
+        in \gls{fov} coordinates for the \acrshort{ctao}-North Alpha array
+        configuration, consisting of four \acrshortpl{lst} and nine \acrshortpl{mst}, for South-pointing
+        observations.
+        The left and right columns show the reconstructed directions for \acrshortpl{lst}
+        and \acrshortpl{mst}, respectively, in three intervals of true gamma-ray energy.
+        The black cross marks the true point-source position.
+        The color scale indicates the fraction of events reconstructed in each
+        \gls{fov} bin.
+    }
+    \label{fig:disp_reco_fov}
+\end{figure}
+
+The feature importances for the DISP reconstruction are shown in \autoref{fig:disp_regressor_feature_importance} and \autoref{fig:disp_sign_feature_importance}. For the regression of $|\mathrm{DISP}|$, the standard deviation of the pixel peak times (\texttt{peak\_time\_std}) is the most important input feature for both telescope types. Further relevant parameters describe the image geometry, in particular the Hillas length and width, as well as the telescope-wise and event-wise reconstructed energies. The strong importance of timing-related quantities indicates that the temporal development of the shower image provides substantial information on the distance between the image center of gravity and the source position. The overall ranking is similar for \glspl{lst} and \glspl{mst}, although the relative contributions of the remaining image and energy-related parameters differ between the two telescope types.
+
+For the SIGN classifiers, the longitudinal timing gradient \texttt{timing\_slope} is clearly the most important feature for both telescope types, followed by the Hillas skewness and several timing-, energy-, and image-shape-related parameters. This is consistent with the role of the SIGN classification in resolving the head--tail ambiguity. The Hillas major axis defines two possible source directions, while the timing gradient and image asymmetry provide directional information along this axis and therefore help distinguish between the two solutions. The similar feature ranking obtained for both telescope types shows that the classifiers predominantly exploit the same physical information, despite differences in the relative importance of the individual parameters.
+
+\begin{figure}
+    \centering
+
+    \includegraphics[
+        page=4,
+        width=\textwidth
+    ]{build/plots/full_array_disp_performances.pdf}
+
+    \vspace{0.5em}
+
+    \includegraphics[
+        page=6,
+        width=\textwidth
+    ]{build/plots/full_array_disp_performances.pdf}
+
+    \caption{
+        Feature importances of the \acrshort{rf} regressors used to estimate
+        $|\mathrm{DISP}|$ for the \acrshort{ctao}-North Alpha array configuration
+        for South-pointing observations.
+        The panels show the \acrshort{lst} (\textbf{top}) and \acrshort{mst} (\textbf{bottom}) models.
+        Cyan points represent the feature importance obtained for individual
+        decision trees, the box plots summarize their distributions, and the
+        black markers indicate the mean importance of each feature.
+        Only the seven features with the largest mean importance are shown.
+    }
+    \label{fig:disp_regressor_feature_importance}
+    \label{fig:disp_feature_importance_lst}
+    \label{fig:disp_feature_importance_mst}
+\end{figure}
+
+\begin{figure}
+    \centering
+
+    \includegraphics[
+        page=5,
+        width=\textwidth
+    ]{build/plots/full_array_disp_performances.pdf}
+
+    \vspace{0.5em}
+
+    \includegraphics[
+        page=7,
+        width=\textwidth
+    ]{build/plots/full_array_disp_performances.pdf}
+
+    \caption{
+        Feature importances of the \acrshort{rf} classifiers used to determine
+        the DISP sign for the \acrshort{ctao}-North Alpha array configuration for
+        South-pointing observations.
+        The panels show the \acrshort{lst} (\textbf{top}) and \acrshort{mst} (\textbf{bottom}) classifiers.
+        Cyan points represent the feature importance obtained for individual
+        decision trees, the box plots summarize their distributions, and the
+        black markers indicate the corresponding mean values.
+        Only the seven features with the largest mean importance are shown.
+    }
+    \label{fig:disp_sign_feature_importance}
+    \label{fig:disp_sign_feature_importance_lst}
+    \label{fig:disp_sign_feature_importance_mst}
+\end{figure}
+
+The corresponding performance plots for the individual subarray configurations are presented in the appendix in \autoref{app:rf_disp_subarrays}. The DISP-reconstruction performance was also evaluated for all considered intermediate subarray configurations. No substantial differences are observed for the \gls{lst} reconstruction when reducing the array from four to three or two \glspl{lst}, with both the SIGN-classification accuracy and the $R^2$ score of the $|\mathrm{DISP}|$ regression showing very similar energy-dependent behavior. For the configuration including an \gls{mst}, the previously observed more stable high-energy performance of the \gls{mst} DISP regressor is retained. Overall, the telescope-wise DISP reconstruction therefore shows only a weak dependence on the considered subarray configuration.
+
+\clearpage
+
+\subsection{Stereo Reconstruction}\label{sec:ssdpps:stereo_reconstruction}
+
+For the stereoscopic combination of the telescope-wise energy and particle-classification estimates provided by the machine-learning models described in the previous section, \texttt{ctapipe} already includes a \texttt{StereoMeanCombiner}. It calculates an event-level estimate as a weighted average of the individual telescope predictions. For these scalar properties, this approach provides a comparatively robust combination, since deviations in a single telescope estimate generally affect the resulting mean only gradually.
+
+For the stereoscopic reconstruction of the primary-particle direction, \texttt{ctapipe} already provides the previously introduced \texttt{HillasReconstructor}. It reconstructs the three-dimensional shower axis geometrically from the intersections of the image planes observed by the participating telescopes. For high-multiplicity events, the shower geometry is overconstrained and the information from several independent viewing directions generally provides a stable reconstruction.
+
+The geometric reconstruction becomes less stable when only two or three telescopes participate or when the projected image axes intersect at a small stereo angle. In the limiting case of nearly parallel axes, small uncertainties in the Hillas orientations can produce large displacements of the reconstructed intersection point. Such geometries occur, for example, for showers with impact positions well outside the instrumented array, for which the participating telescopes observe the shower from comparatively similar directions. A reconstruction method that remains robust at low multiplicities and resolves the head--tail ambiguity without relying exclusively on the intersection geometry is therefore beneficial not only for the intermediate array configurations considered in this work, but for stereoscopic event reconstruction in general.
+
+The \texttt{DISP}-based reconstruction provides additional information beyond the purely geometric intersection of the image axes. However, it is affected by the head--tail ambiguity discussed in previous sections and therefore requires separate treatment when combining the telescope-wise direction estimates. At the time of this analysis, the only stereo combiner available for the \texttt{DISP}-based reconstruction in the released \texttt{ctapipe} interface was the \texttt{StereoMeanCombiner} also used for the energy and particle-classification estimates. Here, for each telescope $i$ in the common nominal frame, the reconstructed source position is obtained from the Hillas centroid $\boldsymbol{c}_i$, the reconstructed $|\mathrm{DISP}|$ value $d_i$, the unit vector $\boldsymbol{u}_i$ along the Hillas major axis, and the sign estimate $\hat{s}_i \in \{-1,+1\}$. The reconstructed direction $\boldsymbol{p}_{\mathrm{reco}}$ of the complete array event is then calculated as
+
+
+\begin{equation}
+    \boldsymbol{p}_{\mathrm{reco}}
+    =
+    \frac{
+        \displaystyle\sum_{i=1}^{N_{\mathrm{tel}}}
+        w_i
+        \left(
+            \boldsymbol{c}_i
+            +
+            \hat{s}_i d_i \boldsymbol{u}_i
+        \right)
+    }{
+        \displaystyle\sum_{i=1}^{N_{\mathrm{tel}}} w_i
+    },
+\end{equation}
+
+
+where $N_{\mathrm{tel}}$ denotes the telescope multiplicity of the event and $w_i$ is the reconstruction weight assigned to telescope $i$.
+
+This approach performs well when the sign is predicted correctly for every participating telescope. However, an incorrect sign places the corresponding mono prediction on the opposite side of the image centroid, separated from the correct solution by approximately $2d_i$. In this regime, the cleaned images contain comparatively few signal pixels, resulting in larger uncertainties in discriminating image parameters such as the timing slope and Hillas skewness, which provide the most relevant inputs to the sign classifier as indicated by the feature importances shown in \autoref{fig:disp_sign_feature_importance}. As illustrated in \autoref{fig:stereo_mean_head_tail}, such a prediction can be located far outside the cluster formed by the remaining telescopes. The resulting weighted mean is consequently shifted away from the true arrival direction. This effect is particularly severe for events with low telescope multiplicities, for which each mono prediction contributes a substantial fraction of the total weight. An incorrectly reconstructed bright image can additionally dominate an intensity-weighted mean.
+
+\begin{figure}
+    \centering
+
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[
+            page=1,
+            width=\linewidth
+        ]{build/plots/stereo_mean_head_tail.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[
+            page=2,
+            width=\linewidth
+        ]{build/plots/stereo_mean_head_tail.pdf}
+    \end{subfigure}
+
+    \caption{
+        Illustration of the influence of the telescope-wise DISP sign selection on the stereoscopic direction reconstruction. The green crosses indicate the selected DISP solutions, while the red crosses show the rejected alternatives. The green circle marks the geometric mean of the selected solutions and the star indicates the true source position. Selecting an incorrect sign for one telescope shifts the reconstructed direction away from the source position (left), whereas the correctly selected solutions cluster around the source and yield a consistent geometric mean (right). Image adapted from L.~Nickel~\cite{master_nickel}.
+    }
+    \label{fig:stereo_mean_head_tail}
+\end{figure}
+
+
+A corresponding method was originally developed for the stereoscopic analysis of the two \gls{magic} telescopes within the \glsentryshort{mars} framework \cite{mars,magic_upgrade} illustrated in \autoref{fig:magic_stereo_disp}. Each telescope provides two possible source positions corresponding to the two DISP signs. For a pair of telescopes $i$ and $j$, all four sign combinations are evaluated, and the combination
+
+
+\begin{equation}
+\left(s_i^\star,s_j^\star\right)
+=
+\operatorname*{arg,min}_{s_i,s_j \in \{-1,+1\}}
+\left|
+\boldsymbol{x}_{i,s_i}
+-
+\boldsymbol{x}_{j,s_j}
+\right|
+\label{eq:stereo_disp_pair}
+\end{equation}
+
+
+with the smallest angular separation between the two reconstructed positions is selected. The direction reconstructed for the telescope pair is then calculated as a weighted mean of the selected positions. The physical motivation is that the correct candidates from both telescope images should correspond to the same primary-particle direction and therefore be located close to each other in the \gls{fov}.
+
+\begin{figure}
+    \centering
+    \includegraphics[
+        width=0.7\textwidth
+    ]{images/magic_stereo_disp.jpg}
+    \caption{
+      Illustration of the Stereo DISP method used by \acrshort{magic}. For each of the two telescope images, the DISP reconstruction yields two possible arrival-direction solutions along the image major axis, indicated by the open circles. The pairwise angular distances between the solutions of the two telescopes are shown by the dotted lines. The pair with the smallest angular separation is selected and combined into the final reconstructed direction, shown by the filled circle. The diamond indicates the true source position. Image taken from \cite{magic_upgrade}.
+    }
+    \label{fig:magic_stereo_disp}
+\end{figure}
+
+For events with more than two participating telescopes, this method was generalized in a previous study by L. Nickel~\cite{master_nickel} and is already implemented in the joint \glsentryshort{lst}-1--\gls{magic} analysis framework~\cite{magic_cta_pipe}. As illustrated in \autoref{fig:stereo_disp_combinations}, all
+
+\begin{equation}
+  N_{\mathrm{pairs}}
+=
+\binom{m}{2}
+\end{equation}
+
+telescope pairs are formed for an event of multiplicity $m$. The optimal sign combination and the corresponding weighted direction are calculated independently for each pair. The resulting pair-wise directions are subsequently combined into one event-level estimate, using the summed telescope weights of each pair. This procedure is referred to as the \texttt{StereoDispCombiner} in the following. In the earlier study by Nickel, the geometrical \texttt{HillasReconstructor} was found to provide a better directional reconstruction for events with telescope multiplicities above approximately four to five, whereas the \texttt{StereoDispCombiner} became competitive at lower multiplicities. The precise transition depends among others on the telescope layout, image selection, event energy, and stereo geometry.
+
+\begin{figure}
+    \centering
+
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[
+            page=1,
+            width=0.95\linewidth,
+            trim=0bp 7bp 0bp 27bp,
+            clip
+        ]{build/plots/stereo_disp_combinations.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[
+            page=2,
+            width=0.95\linewidth,
+            trim=0bp 7bp 0bp 27bp,
+            clip
+        ]{build/plots/stereo_disp_combinations.pdf}
+    \end{subfigure}
+    \par\nointerlineskip
+
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[
+            page=3,
+            width=0.95\linewidth,
+            trim=0bp 7bp 0bp 27bp,
+            clip
+        ]{build/plots/stereo_disp_combinations.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[
+            page=4,
+            width=0.95\linewidth,
+            trim=0bp 7bp 0bp 27bp,
+            clip
+        ]{build/plots/stereo_disp_combinations.pdf}
+    \end{subfigure}
+    \par\nointerlineskip
+
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[
+            page=5,
+            width=0.95\linewidth,
+            trim=0bp 7bp 0bp 27bp,
+            clip
+        ]{build/plots/stereo_disp_combinations.pdf}
+    \end{subfigure}
+    \hfill
+    \begin{subfigure}{0.49\textwidth}
+        \centering
+        \includegraphics[
+            page=6,
+            width=0.95\linewidth,
+            trim=0bp 7bp 0bp 27bp,
+            clip
+        ]{build/plots/stereo_disp_combinations.pdf}
+    \end{subfigure}
+
+    \caption{
+        Illustration of the pairwise stereoscopic combination of the telescope-wise DISP estimates for an event with four participating telescopes. Each panel highlights one of the six possible two-telescope combinations. The green crosses indicate the selected DISP solutions, the red crosses show the corresponding rejected sign alternatives, and the green circle marks the geometric mean of the selected pair. The source position is indicated by the star. Image adapted from L.~Nickel~\cite{master_nickel}.
+    }
+    \label{fig:stereo_disp_combinations}
+\end{figure}
+
+A related approach is used by \texttt{Eventdisplay}~\cite{eventdisplay}. For events with up to five participating telescopes, all $2^{m}$ possible assignments of the \texttt{DISP} signs are evaluated simultaneously. For each assignment, the weighted pairwise distances between the resulting mono positions are calculated using an L1-like minimum-distance criterion and the sign configuration with the smallest overall spread is selected. In contrast to the pairwise procedure, this approach directly exploits the consistency of all participating telescopes. The exhaustive search scales exponentially with the telescope multiplicity. For more than five images, \texttt{Eventdisplay} therefore uses the direction obtained from the conventional geometrical stereo reconstruction, based on the weighted intersections of the Hillas image axes and conceptually corresponding to the \texttt{HillasReconstructor} used in \texttt{ctapipe}, as a starting point. The \texttt{DISP} candidate closest to this reference direction is then selected for each telescope.
+
+Both the geometrical intersection and the resolution of the head--tail ambiguity become unreliable for nearly parallel image axes. \texttt{Eventdisplay} therefore calculates the mean acute angle $\overline{\alpha}$ between all telescope pairs,
+
+\begin{equation}
+\overline{\alpha}
+\coloneqq
+\frac{2}{m(m-1)}
+\sum_{i<j}
+\min\left(
+\left|\psi_i-\psi_j\right|,
+\pi-\left|\psi_i-\psi_j\right|
+\right),
+\label{eq:mean_stereo_angle}
+\end{equation}
+
+
+where $\psi_i$ is the Hillas orientation of telescope $i$. Events below a configurable minimum angle are rejected. An analogous angular-difference selection was added to the \texttt{StereoDispCombiner} developed in this work to suppress poorly constrained two-telescope events. The implementation was additionally generalized through a configurable number of telescopes per sign combination and an optional selection of the highest-weighted telescope images.
+
+The common-source condition can alternatively be formulated as a clustering problem. An event with multiplicity $m$ provides $2m$ possible \texttt{DISP} positions in the \gls{fov}. Ideally, one candidate from each telescope forms a compact cluster around the primary-particle direction, whereas the candidates corresponding to the incorrect signs are distributed farther away. Based on this interpretation, two exploratory clustering-based stereo combiners were developed and implemented as part of this thesis, using the existing clustering algorithms provided by \texttt{scikit-learn}.
+
+The $k$-means algorithm partitions the candidate positions into a predefined number of clusters by minimizing their within-cluster variance. For the implementation used here, the $k$-means algorithm provided by the \texttt{scikit-learn} library is applied. Since two candidate positions are available for each participating telescope, the number of clusters is set to $N_{\mathrm{tel}+1}$. The motivation for this choice is to assign each candidate corresponding to an incorrect sign to an individual cluster, while the mutually consistent candidates associated with the correct sign assignments form one additional common cluster. The cluster that combines a large number of mutually consistent positions with a small spatial spread is selected as the reconstructed direction. In the following, this approach is referred to as the \texttt{StereoKMeansCombiner}.
+
+The \gls{dbscan} algorithm groups candidate positions when a sufficient number of neighboring points is found within a configurable angular scale, while isolated candidates can be classified as noise. The implementation used here is likewise based on the \gls{dbscan} algorithm provided by \texttt{scikit-learn}. The minimum cluster population is set to $N_{\mathrm{tel}}$, corresponding to half of the $2N_{\mathrm{tel}}$ available candidate positions. The neighborhood radius is initialized at $0.5^\circ$ and increased in steps of $0.1^\circ$ until at least one non-noise cluster is found. The cluster containing the largest number of candidates is then selected, and its position is determined from a weighted mean of its members. \gls{dbscan} therefore does not require the number of clusters to be fixed in advance and directly represents the expectation that the correct solutions form a dense concentration. Its result is, however, sensitive to the selected neighborhood radius and the minimum cluster population, both of which must remain meaningful across changing energies and multiplicities. In the following, this approach is referred to as the \texttt{StereoDBSCANCombiner}. The clustering-based methods were consequently treated as exploratory alternatives rather than as the default reconstruction used for the production analysis.
+
+The performance of the different stereo combination methods is first compared directly at the level of the reconstructed event directions. The corresponding $\theta^2$ distributions and reconstructed \gls{fov} coordinates for simulated point-like gamma-ray events are shown in \autoref{fig:stereo_combiner_theta2} and \autoref{fig:stereo_combiner_fov}. The conventional \texttt{HillasReconstructor} is included as an additional reference in this comparison. The comparison plots in this section are restricted to the full \gls{ctao}-North alpha array and south-pointing simulations.
+
+The reconstructed directions of all methods are concentrated around the simulated source position. The \texttt{StereoMeanCombiner} shows the broadest distribution among the DISP-based approaches. This is also reflected in the $\theta^2$ distribution, where a smaller fraction of events is contained in the lowest $\theta^2$ bin compared with the other combination methods. The \texttt{StereoDispCombiner} and its variant including the additional intersection-angle selection provide a more pronounced concentration around the source position. The clustering-based \texttt{StereoKMeansCombiner} and \texttt{StereoDBSCANCombiner} yield similarly compact central distributions. The \texttt{StereoDispCombinerAngCut}, which applied the \texttt{StereoDispCombiner} and rejects events with intersection angles below approximately \SI{20}{\degree}, shows a slight additional improvement by removing a small number of events for which the stereo geometry does not allow a reliable direction reconstruction.
+
+\begin{figure}
+    \centering
+    \includegraphics[
+        page=1,
+        width=\textwidth,
+    ]{plots/stereo_combiner_performances.pdf}
+    \caption{
+        Comparison of the $\theta^2$ distributions for the five investigated
+        stereo combination methods, with the \texttt{HillasReconstructor}
+        included as a reference.
+        The distributions show the squared angular separation between the
+        reconstructed and true gamma-ray directions and are normalized to
+        the number of valid reconstructed events for each method.
+        The results are obtained from point-like gamma-ray simulations for
+        the \acrshort{ctao}-North Alpha array, consisting of four \acrshortpl{lst} and nine \acrshortpl{mst},
+        at a zenith angle of $20^\circ$ with southward pointing.
+    }
+    \label{fig:stereo_combiner_theta2}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[
+        page=2,
+        width=\textwidth,
+    ]{plots/stereo_combiner_performances.pdf}
+    \caption{
+        Reconstructed gamma-ray directions in \gls{fov} coordinates for
+        the five investigated stereo combination methods.
+        The \texttt{HillasReconstructor} is included as an additional comparison.
+        Each panel shows the two-dimensional distribution of the reconstructed
+        \gls{fov} longitude and latitude, normalized to the number of valid events
+        of the respective reconstruction method.
+        The black cross marks the true position of the simulated point source,
+        while the number in the upper-left corner of each panel gives the
+        number of valid reconstructed events.
+        The results are obtained from point-like gamma-ray simulations for
+        the \acrshort{ctao}-North alpha array, consisting of four \acrshortpl{lst} and nine \acrshortpl{mst},
+        at a zenith angle of $20^\circ$ with southward pointing.
+    }
+    \label{fig:stereo_combiner_fov}
+\end{figure}
+
+The differences between the reconstruction methods become more apparent in the energy-dependent angular resolution shown in \autoref{fig:stereo_combiner_angular_resolution}. At energies below approximately \SI{0.2}{\tera\electronvolt}, the \texttt{StereoMeanCombiner} exhibits a substantially worse angular resolution, with a particularly strong degradation around \SI{0.1}{\tera\electronvolt}. This behavior is consistent with the broader directional distribution observed above and indicates the incorrectly resolved head--tail ambiguities in this energy range.
+
+The alternative combiners considerably reduce this degradation. Among these methods, only comparatively small differences remain and their angular resolutions converge above a few hundred \si{\giga\electronvolt}. Over most of the investigated energy range, the \texttt{StereoDispCombiner}, its additional intersection-angle selection, and the two clustering-based approaches consequently achieve very similar angular resolution. The additional complexity of the clustering methods therefore does not result in a substantial improvement of the angular resolution once the energy is sufficiently high. A small additional improvement is again obtained with the \texttt{StereoDispCombiner} using the angular cut. The \texttt{HillasReconstructor} is included as an additional comparison.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+    ]{plots/angular_resolution_stereo_combiner_comparison.pdf}
+    \caption{
+        Energy-dependent $68\,\%$ angular resolution for the five investigated
+        stereo combination methods. The \texttt{HillasReconstructor} is included
+        as an additional comparison.
+        The results are obtained from point-like gamma-ray simulations for the
+        full \acrshort{ctao}-North alpha array with southward pointing at a zenith angle of
+        \SI{20}{\degree}.
+        The \texttt{StereoMeanCombiner} shows a pronounced degradation at low
+        energies, while the alternative combination methods provide similar
+        and substantially improved angular resolutions.
+        Applying an additional intersection-angle cut of approximately
+        \SI{20}{\degree} in the \texttt{StereoDispCombinerAngCut} results in a
+        small further improvement by rejecting a limited number of events with
+        poorly constrained stereo geometries.
+    }
+    \label{fig:stereo_combiner_angular_resolution}
+\end{figure}
+
+The resulting differential sensitivity for an observation time of \SI{50}{\hour} is compared in \autoref{fig:stereo_combiner_sensitivity}. Despite the differences observed in the low-energy angular resolution, the sensitivity curves obtained with the five stereo combiners are almost indistinguishable over most of the investigated energy range. Only minor variations are visible between the individual methods. At the lowest energies, however, the \texttt{StereoMeanCombiner} shows a slightly degraded sensitivity, reflecting the larger fraction of incorrectly reconstructed events caused by unresolved head--tail ambiguities. The \texttt{HillasReconstructor} is included as an additional comparison.
+
+The complete combiner comparison was implemented as an analysis plugin in \texttt{sandsnake\_dpps}. The plugin applies each reconstruction method to the same telescope-wise \acrshort{dl}2 point-like gamma-ray input files and propagates the resulting event directions through the otherwise identical cut-optimization, \gls{irf}-generation, and sensitivity chain. This ensures that differences in the resulting performance originate from the stereo direction reconstruction rather than from unrelated processing settings.
+
+Based on the improved direction reconstruction relative to the \texttt{StereoMeanCombiner}, the \texttt{StereoDispCombiner} was selected for the sensitivity calculations of all intermediate array configurations for the following analyses. As shown by the higher-level performance comparisons in the this section, neither of the two clustering-based alternatives provides a substantial improvement over the \texttt{StereoDispCombiner}. They were therefore retained only for the full-array benchmark and were not propagated through the complete set of intermediate configurations. In addition, the clustering-based implementations require a separate \texttt{scikit-learn} fit for each event. Although these independent fits can in principle be distributed across multiple workers, they cannot be evaluated as a single vectorized batch. This introduces a considerable computational overhead compared with the \texttt{StereoDispCombiner}, further disfavoring their use for the full set of sensitivity calculations in the following.
+
+\begin{figure}[!t]
+    \centering
+    \includegraphics[
+        width=\textwidth,
+    ]{plots/sensitivity_stereo_combiner_comparison.pdf}
+    \caption{
+        Differential point-source sensitivity for an observation time of
+        \SI{50}{\hour} obtained with the five investigated stereo combination
+        methods. The \texttt{HillasReconstructor} is included as an additional
+        comparison.
+        The results are shown for the full \acrshort{ctao}-North alpha array with
+        southward pointing at a zenith angle of \SI{20}{\degree}.
+        The \acrshort{ctao}-North requirement, the corresponding PROD6 \texttt{Eventdisplay}
+        performance, and the published sensitivities of \acrshort{magic} and
+        \acrshort{veritas} are included for comparison.
+        Despite the differences in the directional reconstruction, the
+        sensitivities obtained with the different stereo combiners are very
+        similar over most of the investigated energy range.
+        At the lowest energies, the \texttt{StereoMeanCombiner} shows a slightly
+        degraded sensitivity, consistent with the increased fraction of
+        incorrectly reconstructed events caused by unresolved head--tail
+        ambiguities.
+    }
+    \label{fig:stereo_combiner_sensitivity}
+\end{figure}
+
+\clearpage
+
+\subsection{Cut optimization \& \glsentryshort{irf} Generation}
+\label{sec:ssdpps:cuts_irf_generation}
+
+Before the calculation of the \glspl{irf}, energy-dependent event-selection cuts were derived in addition to the fixed quality criteria applied at the individual processing stages summarized in \autoref{tab:quality_criteria}. In contrast to these stage-specific criteria, which primarily ensure the validity and suitability of the reconstructed quantities, the cuts discussed in this section were optimized specifically for the differential point-source sensitivity. They define the final science event sample by balancing gamma-ray efficiency against the rejection of the substantially more abundant cosmic-ray background.
+
+As a contribution to the ongoing development of \texttt{ctapipe}, the workflow developed in this thesis was used for the end-to-end validation of the newly implemented point-source event-selection optimizer. The repeated execution of the complete workflow contributed to validating the interaction between the newly implemented optimizer, the underlying \texttt{pyirf} functions, and the subsequent \gls{irf} generation. This testing also exposed a critical implementation error, which was corrected during the development process.
+
+% Swap the heading font sizes locally while keeping the section hierarchy.
+\begingroup
+\addtokomafont{subsubsection}{\fontsize{12pt}{14pt}\selectfont}
+\addtokomafont{paragraph}{\normalsize}
+
+\subsubsection{Optimization of the Event-Selection Cuts}
+
+The final event-selection criteria were derived using the \texttt{EventSelectionOptimizer} provided by \texttt{ctapipe}. The tool uses the cut-optimization functions implemented in \texttt{pyirf} and receives statistically independent reconstructed gamma-ray, proton, and electron samples as input. As described in \autoref{sec:sandsnake_dpps}, these events were not used for the generation of the final \glspl{irf} afterwards.
+
+First, the simulated events were reweighted from their generation spectra to the physical target spectra used during cut optimization. The gamma-ray target spectrum follows the power-law measurement of the Crab Nebula obtained with \gls{hegra}~\cite{hegra_crab}. The proton and electron reference spectra were adopted from the internal \gls{ctao} PROD3b \gls{irf} documentation ~\cite{cta_prod3b_irfdoc}. The proton spectrum is based on a power-law fit to measurements from \acrshort{atic}-2~\cite{atic_2}, while the electron spectrum follows an internal fit to measurements by \gls{hess} and Fermi-\acrshort{lat}. All three spectral models are implemented in \texttt{pyirf} and were used directly for event weighting during cut optimization.
+
+The target spectra can be expressed as
+\begin{align}
+    \Phi_i^{\mathrm{target}}(E)
+    &=
+    \Phi_{0,i}
+    \left(\frac{E}{E_0}\right)^{-\Gamma_i}
+    C_i(E),
+    \\
+    C_{\gamma}(E) &= C_{\mathrm{p}}(E) = 1,
+    \\
+    C_{\mathrm{e}}(E)
+    &=
+    1 + f\left[\exp\left(G(E)\right)-1\right],
+    \\
+    G(E)
+    &=
+    \exp\left[
+        -\frac{1}{2}
+        \left(
+            \frac{\log_{10}(E/E_0)-\mu}{\sigma}
+        \right)^2
+    \right],
+\end{align}
+
+where $E_0 = \SI{1}{\tera\electronvolt}$ is the reference energy and $i \in \{\gamma,\mathrm{p},\mathrm{e}\}$ denotes the particle species. The normalization $\Phi_{0,i}$ and spectral index $\Gamma_i$ are listed in \autoref{tab:target_spectra}. The electron correction factor is defined by $f=1.950$, $\mu=-0.101$, and $\sigma=0.741$.
+
+\begin{table}[tbp]
+    \centering
+    \caption{
+        Parameters of the target spectra used for event weighting.
+        The gamma-ray spectrum describes the Crab Nebula,
+        while the proton and electron spectra represent
+        the diffuse cosmic-ray background.
+    }
+    \label{tab:target_spectra}
+    \begin{tabular}{lcc}
+        \toprule
+        Particle & $\Phi_{0,i}$ & $\Gamma_i$ \\
+        \midrule
+        $\gamma$ &
+        $\SI{2.83e-11}{
+            \per\tera\electronvolt
+            \per\square\centi\meter
+            \per\second
+        }$ &
+        $2.62$ \\
+        Proton &
+        $\SI{9.8e-6}{
+            \per\tera\electronvolt
+            \per\square\centi\meter
+            \per\second
+            \per\steradian
+        }$ &
+        $2.62$ \\
+        Electron &
+        $\SI{2.385e-9}{
+            \per\tera\electronvolt
+            \per\square\centi\meter
+            \per\second
+            \per\steradian
+        }$ &
+        $3.43$ \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+The weighting procedure follows the formalism introduced in \autoref{sec:sensitivity}. It converts the simulated samples into the expected signal and background event distributions for the assumed physical fluxes. In addition, the observation time enters this normalization and therefore affects the expected event counts used during the optimization. For each reconstructed-energy bin, the used \texttt{PointSourceSensitivityOptimizer} performed a grid search over three event properties:
+
+\begin{itemize}
+  \item the minimum reconstructed \textbf{gammaness}-score,
+  \item the maximum \textbf{angular distance} $\symbfit{\theta}$ between the reconstructed event direction and the simulated source position, and
+  \item the minimum telescope \textbf{multiplicity} of the reconstructed array event.
+\end{itemize}
+
+For every tested combination, the weighted numbers of surviving gamma-ray and background events were calculated. The corresponding differential flux sensitivity was then evaluated using the Li\&Ma significance and count requirements defined in \autoref{sec:sensitivity}. The combination yielding the lowest required source flux was retained for the respective energy bin. The resulting energy-dependent cuts were written to \gls{fits} tables.
+
+The resulting optimized event-selection cuts are presented in the appendix in \autoref{app:optimized_event_selection_cuts}. The multiplicity, directional, and gammaness cuts are shown in the appendix in \autoref{fig:optimized_multiplicity_cuts}, \autoref{fig:optimized_theta_cuts}, and \autoref{fig:optimized_gammaness_cuts}, respectively. For each quantity, the northward and southward pointing directions are compared, together with the different subarray configurations evaluated for fixed southward pointing. The complete optimizer configuration is given in Appendix~\ref{app:config:optimize_cuts}.
+
+More generally, the optimized multiplicity, directional, and gammaness cuts should not be interpreted independently as direct measures of the performance of a given configuration. The cuts are determined simultaneously and can therefore compensate each other to some extent. For example, a stricter gammaness selection can be accompanied by a less restrictive directional cut, while a different configuration can reach a comparable sensitivity with the opposite combination. Consequently, neither large nor systematic differences between the pointing directions or subarray configurations are necessarily expected for the individual cut values. The relevant performance metric is instead the sensitivity resulting from the complete optimized event selection.
+
+A common energy-dependent behavior is nevertheless visible. In the central energy range, where the array reaches its best sensitivity, the optimized cuts are generally more restrictive. Toward the lowest and highest energies, the cuts tend to become looser, reflecting the reduced reconstruction and separation performance in these regions and the need to retain a larger fraction of the available gamma-ray events.
+
+
+\clearpage
+
+\subsubsection{Generation of the \glsentryshortpl{irf}}
+\label{sec:ssdpps:irf_generation}
+\enlargethispage{\baselineskip}
+
+The final \glspl{irf} were calculated using the \texttt{IrfTool} implemented in \texttt{ctapipe}. The tool applies the fixed quality criteria and the previously optimized gammaness, angular, and multiplicity cuts to an independent set of reconstructed events. It then uses the corresponding \texttt{pyirf} implementations to derive the response components and writes them in \gls{fits} files following the \gls{gadf} conventions. The configuration used for this step is provided in Appendix~\ref{app:config:compute_irf}.
+
+For the point-source analysis considered in this thesis, the directional selection was stored as an energy-dependent \texttt{RAD\_MAX} table. The gamma-ray effective area \gls{aeff}, energy dispersion \gls{edisp}, and residual background rate were calculated from events surviving the complete event selection, including the fixed quality criteria and the optimized energy-dependent gammaness, multiplicity, and directional cuts. The resulting primary response file therefore contains responses that consistently include the acceptance losses introduced by all applied selection criteria, together with the corresponding \texttt{RAD\_MAX} table. Additional performance quantities, including the energy bias, energy resolution, angular resolution, and differential sensitivity, were written to a separate benchmark file.
+
+\paragraph{Effective area}
+
+For the point-like gamma-ray simulations, the effective collection area was calculated in bins of true energy as
+
+\begin{equation}
+A_{\mathrm{eff}}^{\gamma}(E_{\mathrm{true}})
+=
+A_{\mathrm{sim}}(E_{\mathrm{true}})
+\frac{
+N_{\mathrm{selected}}^{\gamma}(E_{\mathrm{true}})
+}{
+N_{\mathrm{simulated}}^{\gamma}(E_{\mathrm{true}})
+},
+\label{eq:effective_area_calculation}
+\end{equation}
+
+where $A_{\mathrm{sim}}$ denotes the simulated generation area, $N_{\mathrm{simulated}}^{\gamma}$ the number of generated gamma rays, and $N_{\mathrm{selected}}^{\gamma}$ the number of events surviving the detector trigger, reconstruction, fixed quality criteria, and optimized event selections.
+
+The resulting \acrshort{aeff} curves are shown in \autoref{fig:effective_area_comparison}. The upper panel compares the full array for northward and southward pointing, while the lower panel shows the \acrshort{aeff} curves obtained for the investigated subarray configurations. The \acrshort{aeff} increases rapidly toward higher energies for all configurations before approaching an approximately constant level over the main energy range of the array.
+
+For the full array, only small differences are observed between northward and southward pointing, with the largest deviations occurring at low energies. This behavior is consistent with the different orientation of the shower axis relative to the geomagnetic field. The Lorentz force causes lateral deflections of electrons and positrons in the shower, which can broaden and distort the Cherenkov-light distribution and therefore affect the trigger and reconstruction efficiency, particularly close to the energy threshold. The corresponding \texttt{Eventdisplay} PROD6 reference follows the same general energy dependence but reaches a somewhat larger \acrshort{aeff} over nearly all parts of the investigated energy range.
+
+For the different subarray configurations, the \acrshort{aeff} increases as expected with the number of available telescopes. The contribution of the \glspl{mst} becomes more apparent toward higher energies, where the configurations including \glspl{mst} reach a larger \acrshort{aeff} than the corresponding \gls{lst}-only subarrays.
+
+
+\begin{figure}
+    \centering
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth
+        ]{plots/effective_area_azimuth_comparison.pdf}
+    \end{subfigure}
+
+    \vspace{0.5em}
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth
+        ]{plots/effective_area_subarray_comparison.pdf}
+    \end{subfigure}
+
+    \caption{
+        \acrshort{aeff} as a function of true gamma-ray energy for the
+        investigated \acrshort{ctao}-North configurations at a zenith angle of
+        \SI{20}{\degree}.
+        The upper panel compares northward and southward pointing for the full
+        array, while the lower panel compares the investigated subarray
+        configurations for southward pointing.
+        The corresponding \texttt{Eventdisplay} PROD6 results are included as reference.
+        The \acrshort{aeff} curves are derived from point-like gamma-ray simulations
+        located at the center of the \gls{fov} and therefore represent the
+        on-axis response.
+    }
+    \label{fig:effective_area_comparison}
+\end{figure}
+
+\clearpage
+
+\paragraph{Energy dispersion, bias, and resolution}
+
+The \gls{edisp} was calculated from the selected gamma-ray events and is stored as the \glsentrylong{pdf} $\mathrm{d}P/\mathrm{d}\mu$ for the energy migration
+
+\begin{equation}
+\mu
+\coloneqq
+\frac{E_{\mathrm{reco}}}{E_{\mathrm{true}}},
+\end{equation}
+
+in bins of true energy with the normalization along the migration axis
+
+\begin{equation}
+    \int_{0}^{\infty}
+    \frac{\mathrm{d}P}{\mathrm{d}\mu}
+    \,\mathrm{d}\mu
+    =
+    1.
+\end{equation}
+
+For each bin, the distribution therefore describes the probability density for an event to be reconstructed with a particular relative energy migration. For visualization and some analyses, the \gls{edisp} can be transformed into an energy migration matrix. Each matrix element $R(I,J)$ represents the probability that an event with a true energy within bin $I$, of width $\Delta E_{\mathrm{true},I}$, is reconstructed within energy bin $J$, of width $\Delta E_{\mathrm{reco},J}$. For a fixed \gls{fov} offset, this probability is calculated at a given true energy $ E_{\mathrm{true}} $ by integrating the energy-dispersion density over the migration interval corresponding to the reconstructed-energy bin $J$,
+
+\begin{equation}
+    R(J \mid E_{\mathrm{true}})
+    =
+    \int_{\mu(\Delta E_{\mathrm{reco},J})}
+    \frac{\mathrm{d}P}{\mathrm{d}\mu}
+    \left(\mu \mid E_{\mathrm{true}}\right)
+    \,\mathrm{d}\mu,
+\end{equation}
+
+The result is subsequently averaged uniformly over the corresponding true-energy bin $I$,
+
+\begin{equation}
+    R(I,J)
+    =
+    \frac{1}{\Delta E_{\mathrm{true},I}}
+    \int_{\Delta E_{\mathrm{true},I}}
+    R(J \mid E_{\mathrm{true}})
+    \,\mathrm{d}E_{\mathrm{true}}.
+\end{equation}
+
+
+The resulting matrix therefore describes the discrete redistribution from true to reconstructed energy. The energy migration matrices for the full northern array with northward and southward pointing are shown in \autoref{fig:energy_migration_azimuth}. The corresponding comparison between the investigated subarray configurations is presented in \autoref{fig:energy_migration_subarrays}. The dominant diagonal structure around $\mu=1$ demonstrates that the reconstructed energy follows the true primary energy over most of the analysis range. The migration distribution is narrower at intermediate energies, while larger deviations occur toward both the low- and high-energy ends of the investigated range. The underlying effects responsible for this behavior are discussed in \autoref{sec:ssdpps:event_reconstruction}.
+
+The resulting energy-reconstruction performance for the corresponding energy bias and resolution are shown in \autoref{fig:energy_bias} and \autoref{fig:energy_resolution}. The north- and south-pointing configurations show very similar energy reconstruction over most of the investigated energy range. The south-pointing configuration performs slightly better, particularly toward lower energies, with a somewhat smaller bias and improved energy resolution. As already observed for the \acrshort{aeff}, this difference can be attributed to the different orientation of the shower axis relative to the geomagnetic field.
+
+The differences between the investigated subarrays are likewise moderate. As expected, the energy reconstruction generally improves when more telescope information is available. This is most clearly visible in the energy resolution, where the full array provides the best performance over a large part of the central energy range, while configurations with fewer telescopes show a broader reconstructed-energy distribution. At the lowest and highest energies, larger fluctuations are also visible due to the reduced event statistics and the more challenging event reconstruction.
+
+Compared to the corresponding PROD6 \texttt{Eventdisplay} performance, larger differences are observed, particularly close to the energy threshold. The \texttt{ctapipe} reconstruction exhibits a substantially larger positive energy bias at the lowest energies, whereas the \texttt{Eventdisplay} bias approaches zero already at lower energies. Over the central energy range, both analyses show only a small bias. At the highest energies, the \texttt{ctapipe} reconstruction develops a somewhat stronger negative bias, while the \texttt{Eventdisplay} result remains closer to zero.
+
+The energy resolution obtained with \texttt{Eventdisplay} is also systematically better over most of the investigated energy range. The largest difference is visible from the threshold region up to energies of several \si{\tera\electronvolt}, where the \texttt{Eventdisplay} resolution is distinctly lower. Toward the highest energies, the difference decreases and the full-array results become more comparable.
+
+
+\begin{figure}
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        page=1
+    ]{plots/energy_reco_performances_azimuth_comparison.pdf}
+    \caption{
+        Energy-migration matrices for the full \acrshort{ctao}-North array for
+        northward and southward pointing at a zenith angle of
+        \SI{20}{\degree}.
+        The color scale shows the probability of reconstructing an event at
+        $E_{\mathrm{reco}}$ for a given true energy $E_{\mathrm{true}}$.
+        The dashed line indicates perfect energy reconstruction.
+    }
+    \label{fig:energy_migration_azimuth}
+\end{figure}
+
+\begin{figure}
+    \centering
+    \includegraphics[
+        width=\textwidth,
+        page=1
+    ]{plots/energy_reco_performances_subarray_comparison.pdf}
+    \caption{
+        Energy-migration matrices for the investigated \acrshort{ctao}-North
+        subarray configurations for southward pointing at a zenith angle of
+        \SI{20}{\degree}.
+        The color scale shows the probability of reconstructing an event at
+        $E_{\mathrm{reco}}$ for a given true energy $E_{\mathrm{true}}$.
+        The dashed lines indicate perfect energy reconstruction.
+    }
+    \label{fig:energy_migration_subarrays}
+\end{figure}
+
+\begin{figure}
+    \centering
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            page=2
+        ]{plots/energy_reco_performances_azimuth_comparison.pdf}
+    \end{subfigure}
+
+    \vspace{0.5em}
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            page=2
+        ]{plots/energy_reco_performances_subarray_comparison.pdf}
+    \end{subfigure}
+
+    \caption{
+        Energy bias as a function of true energy for the investigated
+        \acrshort{ctao}-North configurations at a zenith angle of
+        \SI{20}{\degree}.
+        The bias approaches zero over the central energy range, while larger
+        deviations occur toward the low- and high-energy boundaries.
+        The corresponding PROD6 \texttt{Eventdisplay} results are included for comparison.
+        They show a smaller bias close to the energy threshold and remain closer to
+        zero toward the highest energies.
+    }
+    \label{fig:energy_bias}
+\end{figure}
+
+\begin{figure}
+    \centering
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            page=3
+        ]{plots/energy_reco_performances_azimuth_comparison.pdf}
+    \end{subfigure}
+
+    \vspace{0.5em}
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth,
+            page=3
+        ]{plots/energy_reco_performances_subarray_comparison.pdf}
+    \end{subfigure}
+
+    \caption{
+        Energy resolution as a function of true energy for the investigated
+        \acrshort{ctao}-North configurations at a zenith angle of
+        \SI{20}{\degree}.
+        The north- and south-pointing configurations show only small
+        differences, whereas the subarray comparison generally shows improved
+        energy resolution when more telescope information is available.
+        The corresponding PROD6 \texttt{Eventdisplay} performance is included as a reference
+        and provides a better energy resolution over most of the investigated energy
+        range.
+    }
+    \label{fig:energy_resolution}
+\end{figure}
+
+\clearpage
+
+\paragraph{Directional response}
+
+The directional reconstruction performance was evaluated using the angular-resolution benchmark derived from the selected gamma-ray sample and is shown in \autoref{fig:angular_resolution_azimuth_comparison} for the comparison between north- and south-pointing observations and in \autoref{fig:angular_resolution_subarray_comparison} for the different subarray configurations.
+
+For the two pointing directions, the largest differences occur at low energies, where southward pointing provides a better angular resolution. This is again consistent with the different orientation of the shower axis relative to the geomagnetic field. Above a few hundred \si{\giga\electronvolt}, the two curves approach each other and only small differences remain.
+
+\begin{figure}[!b]
+    \centering
+    \includegraphics[
+        width=\textwidth
+    ]{plots/angular_resolution_azimuth_comparison.pdf}
+    \caption{
+        Angular resolution as a function of true gamma-ray energy for the full
+        \acrshort{ctao}-North array for north- and south-pointing observations at a
+        zenith angle of \SI{20}{\degree}.
+        The angular resolution is defined by the \SI{68}{\percent} containment
+        radius of the reconstructed gamma-ray directions.
+        The largest difference between the two pointing directions is visible
+        at low energies, while the performances become increasingly similar
+        toward higher energies. The corresponding PROD6 \texttt{Eventdisplay} results are
+        included for comparison and provide a better angular resolution over most 
+        of the investigated energy range, except close to the energy threshold.
+    }
+    \label{fig:angular_resolution_azimuth_comparison}
+\end{figure}
+
+The subarray comparison shows similarly small differences over most of the investigated energy range. In particular, the angular resolution does not improve monotonically with the number of available telescopes. This should not be interpreted as a direct measure of the intrinsic reconstruction performance of the individual arrays, since the angular resolution is evaluated after the separately optimized event selection. The different configurations therefore contain different populations of selected events. At the highest energies, the increasing bin-to-bin fluctuations are additionally caused by the decreasing \gls{mc} statistics.
+
+Compared to the corresponding PROD6 \texttt{Eventdisplay} performance, the \texttt{ctapipe} reconstruction provides a better angular resolution in the lowest-energy bins. With increasing energy, this behavior reverses and \texttt{Eventdisplay} reaches a systematically better angular resolution over most of the investigated energy range.
+
+\begin{figure}
+    \centering
+    \includegraphics[
+        width=\textwidth
+    ]{plots/angular_resolution_subarray_comparison.pdf}
+    \caption{
+        Angular resolution as a function of true gamma-ray energy for the
+        investigated \acrshort{ctao}-North subarray configurations.
+        All results are shown for southward pointing at a zenith angle of
+        \SI{20}{\degree}.
+        The angular resolution is defined by the \SI{68}{\percent} containment
+        radius of the reconstructed gamma-ray directions.
+        Only moderate differences are observed between the configurations, and
+        the performance does not improve monotonically with the number of
+        telescopes due to the independently optimized event selections. The 
+        PROD6 \texttt{Eventdisplay} result for the full array is included as
+        a reference and reaches a better angular resolution over most of the 
+        investigated energy range.
+    }
+    \label{fig:angular_resolution_subarray_comparison}
+\end{figure}
+
+\clearpage
+
+\paragraph{Residual background rate}
+
+The residual background rates obtained after the optimized event selection are shown in \autoref{fig:background_rate_comparison}. The upper panel compares north- and south-pointing observations, while the lower panel compares the investigated subarray configurations. In both cases, the background rate decreases rapidly with increasing reconstructed energy, following the steeply falling spectrum of the cosmic-ray background.
+
+For the calculation of the background rates, the maximum \gls{fov} offset of the background events is restricted to \SI{1}{\degree}. This restriction is particularly important for the present analysis, since the gamma-ray simulations are point-like and located on axis. The reconstruction and event selection are therefore optimized for the central part of the \gls{fov}, whereas the reconstruction performance and acceptance for the diffuse proton simulations become increasingly offset-dependent toward larger camera distances. Averaging the background over the full simulated \gls{fov} would therefore combine regions with different reconstruction and selection properties that are not necessarily representative of the on-axis gamma-ray response. This could bias the estimated residual background and consequently the derived point-source sensitivity. The adopted maximum offset of \SI{1}{\degree} represents a compromise between retaining sufficient background statistics and restricting the estimate to a region in which the reconstruction and selection performance remains sufficiently representative of the on-axis analysis.
+
+Only small differences are observed between north- and south-pointing observations. The two curves remain close over most of the investigated energy range, indicating that the different orientation with respect to the geomagnetic field has only a minor effect on the residual background after the optimized event selection. Likewise, the background rates obtained for the different subarray configurations are very similar over most of the energy range. The spread between the curves increases only toward higher energies, starting at around \SI{1}{\TeV}. This is mainly attributed to the limited \gls{mc} statistics in this regime, which becomes particularly relevant for the smaller subarrays with fewer participating telescopes. The residual background rates should furthermore not be interpreted independently of the optimized event selection, since the gammaness, directional, and multiplicity cuts are optimized jointly for each configuration. A larger array does not necessarily produce a lower absolute background rate, since it also detects cosmic-ray showers over a larger area. Its sensitivity improves when the accompanying increase in gamma-ray efficiency and reconstruction quality outweighs the additional accepted background. Consequently, a lower residual background rate for a given subarray does not necessarily imply a better point-source sensitivity.
+
+This interpretation is also supported by the comparison with the corresponding PROD6 \texttt{Eventdisplay} results. Up to energies of a few \si{\tera\electronvolt}, both analyses show a similar residual background rate and the same overall energy dependence. At higher energies, however, the \texttt{ctapipe} rates decrease more steeply and exhibit substantially larger bin-to-bin fluctuations, while the \texttt{Eventdisplay} results remain comparatively smooth and at higher absolute levels. 
+
+\begin{figure}
+    \centering
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth
+        ]{plots/background_rate_azimuth_comparison.pdf}
+    \end{subfigure}
+
+    \vspace{0.25em}
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth
+        ]{plots/background_rate_subarray_comparison.pdf}
+    \end{subfigure}
+
+    \caption{
+        Residual background rate versus reconstructed energy at a
+        zenith angle of \SI{20}{\degree} and maximum \gls{fov} offset of
+        \SI{1}{\degree}.
+        The upper panel compares northward and southward pointing for the full
+        \acrshort{ctao}-North alpha array. The lower panel compares southward-pointing
+        subarrays. The PROD6 \texttt{Eventdisplay} results serve as references.
+    }
+    \label{fig:background_rate_comparison}
+\end{figure}
+
+The increasing discrepancy in this regime is consistent with the increasingly limited number of simulated background events surviving the \texttt{ctapipe} event selection, although differences in the reconstruction and optimized selection procedures may additionally contribute. The very low residual background rates obtained with \texttt{ctapipe} at the highest energies should therefore be interpreted with caution and not as evidence for a substantially more efficient background rejection than achieved with \texttt{Eventdisplay}.
+
+\endgroup
+
+\clearpage
+
+\subsection{Sensitivities}
+\label{sec:dpps:sensitivities}
+
+The differential point-source sensitivity constitutes the final performance metric of the analysis chain, since it combines the effective collection area, energy reconstruction, directional reconstruction, residual background rate, and optimized event selection into a single quantity. The sensitivities presented here were calculated in bins of reconstructed energy for an observation time of \SI{50}{\hour}. An on-to-off exposure ratio of $\alpha = 0.2$ was assumed, corresponding to an aggregate background-control region with five times the exposure of the signal region. The remaining detection criteria follow the definition introduced in \autoref{sec:sensitivity}. The published differential sensitivities of \gls{magic}~\cite{magic_upgrade} and \gls{veritas}~\cite{veritas_performance} for an observation time of \SI{50}{\hour} are additionally included in the figures as references, together with the recently published PROD6 \texttt{Eventdisplay}~\cite{prod6_zenodo} performance of the full \gls{ctao}-North array.
+
+\begin{figure}[!b]
+    \centering
+    \includegraphics[
+        width=\textwidth
+    ]{build/plots/sensitivity_azimuth_comparison.pdf}
+    \caption[
+        Differential sensitivity for north- and south-pointing observations
+    ]{
+        Differential on-axis point-source sensitivity for an observation time
+        of \SI{50}{\hour} obtained with the full \acrshort{ctao}-North Alpha array at a
+        zenith angle of \SI{20}{\degree}.
+        North- and south-pointing observations correspond to azimuth angles of
+        \SI{0}{\degree} and \SI{180}{\degree}, respectively.
+        The \acrshort{ctao}-North requirement, the published \SI{50}{\hour}
+        sensitivities of \acrshort{magic} and \acrshort{veritas}, and the PROD6 sensitivity obtained
+        with \texttt{Eventdisplay} for the full northern array are shown for
+        comparison.
+        The difference between the two pointing directions is largest close
+        to the low-energy threshold and decreases toward intermediate
+        energies.
+    }
+    \label{fig:sensitivity_azimuth_comparison}
+\end{figure}
+
+The dependence of the differential sensitivity on the pointing direction is shown in \autoref{fig:sensitivity_azimuth_comparison} for the full \gls{ctao}-North Alpha array. The results for north- and south-pointing observations are compared separately to the corresponding PROD6 \texttt{Eventdisplay} performance for the same pointing direction. For south-pointing observations, the sensitivity obtained with the analysis developed in this work remains below the \gls{ctao}-North requirement over essentially the complete main energy range. 
+
+The north-pointing configuration performs slightly worse and exceeds the requirement by a small amount around the energy range of maximum sensitivity. As already observed for the \acrshort{aeff} and the directional reconstruction, the difference between both pointing directions is largest at low energies. Below approximately \SI{0.1}{\tera\electronvolt}, the required flux for a detection is roughly \SIrange{30}{50}{\percent} lower for the south-pointing configuration, while the difference decreases rapidly toward higher energies and becomes small above a few hundred \si{\giga\electronvolt}. This behavior is primarily caused by the different orientation of the shower axis relative to the geomagnetic field as already mentioned in the previous sections.
+
+The comparison of the investigated subarrays is shown in \autoref{fig:sensitivity_subarray_comparison} for south-pointing observations. As expected, the sensitivity improves systematically with the number of available telescopes. The largest gain among the \gls{lst}-only configurations is obtained when increasing the array from two to three \glspl{lst}, while the improvement from three to four \glspl{lst} is considerably smaller. The comparatively large improvement from two to three \glspl{lst} can be understood from both the increased telescope multiplicity and the stereoscopic geometry of the selected subarrays. The two-\gls{lst} configuration consists of \gls{lst}-1 and \gls{lst}-4, which occupy neighboring positions within the approximately rhombic layout of the four \glspl{lst}. In this configuration, both telescopes must trigger and pass the event-quality selection for a stereoscopic reconstruction to be possible and the reconstruction is based on a single telescope baseline. Adding \gls{lst}-3 increases the number of possible telescope pairs from one to three and introduces additional baselines with different lengths and orientations, resulting in a more favorable sampling of the shower geometry. For events observed by all three telescopes, the shower reconstruction is additionally overconstrained by three independent telescope images, improving the directional reconstruction and reducing the influence of unfavorable individual image geometries. The increased redundancy also substantially raises the probability of obtaining a valid stereoscopic event, particularly close to the low-energy threshold, since any two of the three \glspl{lst} can provide a valid reconstruction. Adding \gls{lst}-2 to form the complete four-\gls{lst} configuration provides further baselines, redundancy, and an increased effective collection area, but the shower geometry is already well constrained by the three-\gls{lst} configuration. Consequently, the transition from two to three \glspl{lst} improves several performance quantities simultaneously, whereas the fourth \gls{lst} primarily refines an already robust stereoscopic reconstruction. This results in the observed diminishing improvement in differential sensitivity with increasing \gls{lst} multiplicity.
+
+The two-\gls{lst} configuration already reaches a sensitivity comparable to, and over a substantial part of the sub-\si{\tera\electronvolt} range better than the published \gls{magic} \SI{50}{\hour} sensitivity. The four-\gls{lst} configuration further improves the sensitivity and reaches or exceeds the performance of \gls{veritas} over a large fraction of the energy range relevant for the \glspl{lst}. Adding a single \gls{mst} to the four \glspl{lst} results in only a modest change at low and intermediate energies, but its contribution becomes increasingly visible toward higher energies. Consequently, the four-\gls{lst} plus one-\gls{mst} configuration also compares favorably with the \gls{veritas} reference over much of the investigated range. The strongest high-energy improvement is obtained only for the full array, where the nine \glspl{mst} provide a substantially larger collection area and event multiplicity. The sensitivity hierarchy therefore closely follows the behavior already observed for the \acrshort{aeff}: the number of \glspl{lst} primarily determines the low-energy performance, whereas the contribution of the \glspl{mst} becomes increasingly important toward the \si{\tera\electronvolt} regime and above.
+
+
+\begin{figure}
+    \centering
+    \includegraphics[
+        width=\textwidth
+    ]{build/plots/sensitivity_subarray_comparison.pdf}
+    \caption[
+        Differential sensitivity for the investigated \glsentryshort{ctao}-North subarrays
+    ]{
+        Differential on-axis point-source sensitivity for an observation time
+        of \SI{50}{\hour} for the investigated \acrshort{ctao}-North array
+        configurations.
+        The results are shown for south-pointing observations at a zenith
+        angle of \SI{20}{\degree}.
+        Configurations containing two, three, and four \acrshortpl{lst}, four \acrshortpl{lst}
+        combined with one \acrshort{mst}, and the complete northern Alpha array are
+        compared.
+        The \acrshort{ctao}-North requirement, the published sensitivities of \acrshort{magic} and
+        \acrshort{veritas}, and the PROD6 \texttt{Eventdisplay} result for the full
+        4-\acrshort{lst} plus 9-\acrshort{mst} northern array are included as references.
+        Increasing the number of \acrshortpl{lst} predominantly improves the low-energy
+        sensitivity, whereas the contribution of the \acrshortpl{mst} becomes increasingly
+        important at higher energies.
+    }
+    \label{fig:sensitivity_subarray_comparison}
+\end{figure}
+
+\clearpage
+
+\section{Discussion}
+\label{sec:sens_discussion}
+
+The sensitivity study demonstrates that the \texttt{ctapipe}-based analysis developed in this work reaches competitive performance for the PROD6 simulations of \gls{ctao}-North. The full south-pointing array fulfills the \gls{ctao}-North requirement over essentially the complete main energy range, while the investigated intermediate configurations already provide substantial performance. The largest gain among the \gls{lst}-only arrays is obtained when increasing the array from two to three telescopes, whereas the contribution of the \glspl{mst} becomes increasingly important toward higher energies. The comparison with the corresponding PROD6 \texttt{Eventdisplay} results nevertheless indicates remaining potential for improving the present analysis chain.
+
+The sensitivity difference cannot be attributed unambiguously to a single reconstruction step, since the two analyses differ throughout the complete processing chain. \texttt{Eventdisplay} is a well-established analysis framework that has been extensively used for the reconstruction and analysis of \gls{ctao} simulations~\cite{eventdisplay}, whereas the analysis presented here relies largely on the available \texttt{ctapipe} implementations and analysis approaches adopted from \texttt{lstchain}. One concrete difference is already present at the image-cleaning stage. The PROD6 \texttt{Eventdisplay} analysis employs an optimized time-next-neighbor cleaning, in which groups of neighboring pixels are selected using combined charge and time-coincidence conditions derived from the expected pixel-noise rates~\cite{eventdisplay}. In contrast, the \texttt{NSBImageCleaner} configuration used in this work first applies fixed tail-cuts thresholds and subsequently removes surviving pixels based on their local timing consistency. Since pixels rejected by the initial tail-cuts selection cannot subsequently be recovered, the next-neighbor approach can in principle retain lower-charge but temporally coherent shower structures while controlling the probability of accidental background groups, which may contribute to the larger \texttt{Eventdisplay} \acrshort{aeff} close to the energy threshold.
+
+More generally, the larger \texttt{Eventdisplay} \acrshort{aeff} indicates that a larger fraction of simulated gamma rays survives reconstruction and event selection. This may result from differences not only in image cleaning, but also in event reconstruction, fixed quality cuts, the corresponding parameter choices, or the subsequent event-selection procedures. The smaller \texttt{Eventdisplay} energy bias close to the threshold and its systematically better energy resolution further identify the energy reconstruction as an important target for additional optimization of the \texttt{ctapipe}-based analysis.
+
+For the directional response, \texttt{ctapipe} performs better close to the threshold, whereas \texttt{Eventdisplay} reaches a smaller containment radius over most of the intermediate- and high-energy range. One plausible contribution is the different treatment of the telescope-wise DISP estimates. \texttt{Eventdisplay} can include an estimated reconstruction uncertainty in their combination and make use of the geometrical information from the intersection of the telescope image axes at higher telescope multiplicities, analogous to the approach used by the \texttt{HillasReconstructor} in \texttt{ctapipe}. However, the combiner comparison in \autoref{sec:ssdpps:stereo_reconstruction} showed that a substantially improved angular reconstruction changes the final sensitivity only moderately and predominantly at low energies. Differences in the directional reconstruction can therefore not explain the overall sensitivity difference alone. Likewise, the similar residual background rates up to a few \si{\tera\electronvolt} show that the difference is not simply caused by a lower residual background in the \texttt{Eventdisplay} analysis. They do not, however, exclude differences in the gamma--hadron selection, since comparable residual background rates can be obtained at different gamma-ray efficiencies. At the highest energies, the strongly decreasing and fluctuating \texttt{ctapipe} background rate is limited by the small number of surviving simulated background events and should therefore not be interpreted as superior background rejection.
+
+The results therefore characterize the investigated \texttt{ctapipe} configuration rather than the maximum achievable sensitivity of the implemented methods. Further improvement would require a systematic optimization of the \gls{rf} feature sets and hyperparameters, the image-cleaning and reconstruction parameters, the fixed image- and event-quality cuts, and the stereo-reconstruction settings. A controlled comparison of the \texttt{StereoDispCombiner} and the geometrical \texttt{HillasReconstructor} for the four-\gls{lst} configuration would be particularly useful in view of the multiplicity dependence discussed in \autoref{sec:ssdpps:stereo_reconstruction}, while the clustering-based combiners could be revisited with optimized parameters. The intermediate-array results additionally correspond to specific telescope subsets, so alternative telescope-ID combinations may yield different performance because of the resulting telescope baselines and stereo geometry. In addition, the analysis chain is not optimized independently for each telescope type at every processing stage. Telescope-specific choices in image cleaning, event-quality selection, and reconstruction could potentially make more efficient use of the additional \gls{mst} information. The performance of the mixed four-\gls{lst}-plus-one-\gls{mst} configuration may therefore not represent the maximum gain achievable with a dedicated optimization for heterogeneous arrays. The quoted sensitivities should therefore be interpreted as on-axis performance estimates for the selected PROD6 configurations under nominal simulated conditions.
+

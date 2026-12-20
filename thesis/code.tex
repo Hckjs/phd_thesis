@@ -1,0 +1,65 @@
+\definecolor{yamlblue}{RGB}{40,80,130}
+\definecolor{yamlgreen}{RGB}{40,110,80}
+\definecolor{yamlgray}{RGB}{110,110,110}
+
+\lstdefinestyle{shellcommands}{
+  language=bash,
+  basicstyle=\footnotesize\ttfamily,
+  linewidth=\textwidth,
+  xleftmargin=0.05\textwidth,
+  xrightmargin=0.05\textwidth,
+  backgroundcolor=\color{black!5},
+  frame=none,
+  framesep=0.4em,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  breaklines=true,
+  breakatwhitespace=false,
+  keywordstyle=\normalfont\ttfamily,
+  stringstyle=\normalfont\ttfamily,
+  commentstyle=\normalfont\ttfamily,
+  numbers=none,
+  aboveskip=0.5\baselineskip,
+  belowskip=0.5\baselineskip,
+}
+
+\lstdefinelanguage{yaml}{
+  sensitive=true,
+  comment=[l]{\#},
+  morestring=[b]",
+  morestring=[b]',
+  morekeywords={
+    true,
+    false,
+    null,
+    yes,
+    no,
+    on,
+    off
+  },
+}
+
+\lstdefinestyle{yamlconfig}{
+  language=yaml,
+  basicstyle=\small\ttfamily,
+  backgroundcolor=\color{black!4},
+  rulecolor=\color{black!12},
+  frame=single,
+  framesep=0.6em,
+  columns=fullflexible,
+  keepspaces=true,
+  tabsize=2,
+  showstringspaces=false,
+  breaklines=true,
+  breakatwhitespace=false,
+  keywordstyle=\color{yamlgreen},
+  stringstyle=\color{yamlblue},
+  commentstyle=\color{yamlgray}\itshape,
+  numbers=none,
+}
+
+\newcommand{\yamlconfiglisting}[3]{%
+  \subsection{#1}\label{#2}%
+  \lstinputlisting[style=yamlconfig]{#3}%
+}

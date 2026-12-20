@@ -1,0 +1,29 @@
+backend: pgf
+
+# size in inches
+figure.figsize: 5.45, 3.64
+figure.constrained_layout.use: True
+figure.dpi: 300
+font.family: serif
+savefig.transparent: True
+
+font.size: 12
+figure.labelsize: 12
+axes.labelsize: 12
+axes.titlesize: 12
+legend.fontsize: 10
+xtick.labelsize: 10
+ytick.labelsize: 10
+
+# use fontspec and unicode-math in header
+pgf.rcfonts: False
+
+text.usetex: True
+pgf.texsystem: lualatex
+pgf.preamble: \input{header.tex}
+image.interpolation: none
+image.cmap: inferno
+
+grid.linestyle: :
+grid.linewidth: 0.6
+grid.alpha: 0.4

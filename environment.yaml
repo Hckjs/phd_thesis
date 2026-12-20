@@ -1,0 +1,28 @@
+name: thesis
+channels:
+  - conda-forge
+dependencies:
+  - astropy=8.0.1
+  - astroquery=0.4.11
+  - ipython=9.17.1
+  - ipywidgets=8.1.8
+  - jupyter=1.1.1
+  - gammapy=2.1
+  - regions=0.11
+  - matplotlib=3.11.1
+  - naima=0.10.4
+  - numba=0.66.0
+  - numpy=2.4.6
+  - pandas=3.0.6
+  - lxml=6.1.2
+  - pre-commit=4.6.2
+  - pytables=3.11.1
+  - pyyaml=6.0.3
+  - scipy=1.18.1
+  - seaborn=0.13.2
+  - uproot=5.7.6
+  - pip=26.2.1
+  - pip:
+      - vitables==3.1.0
+      - git+https://github.com/Hckjs/ctapipe.git@8af49a51f954717ad513b1e19d5fff6579a651cf # fixed #3048
+

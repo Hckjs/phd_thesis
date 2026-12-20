@@ -1,0 +1,742 @@
+\chapter[Detectability Study of Fermi-\glsentryshort{lat} Sources]{Detectability Study of Fermi-\acrshort{lat} Sources}\label{chap:detectability_study}
+
+The sensitivity curves derived in \autoref{chap:sensitivities} characterize the performance of the investigated \gls{ctao}-North array configurations independently of a specific astrophysical target. They quantify the minimum differential flux required for a detection under defined observing conditions, but do not directly indicate which known gamma-ray sources could be promising targets for a given array configuration. The purpose of this chapter is therefore to establish an approximate connection between the instrument-level performance and the source populations observed by the Fermi-\acrshort{lat}. Based on simplified spectral extrapolations and a set of representative analysis assumptions, the study aims to identify potentially interesting sources and to estimate the observation times corresponding to an expected detection significance of $5\sigma$ under these assumptions. The resulting values are intended primarily for comparing sources and array configurations rather than as precise predictions for dedicated observations.
+
+The Fermi-\acrshort{lat} catalogs provide the most comprehensive inventory of gamma-ray sources in the energy range immediately below the principal domain of ground-based \glspl{iact}. Their catalog spectra therefore form a natural starting point for identifying sources whose measured \si{\GeV} emission may extend into the \gls{vhe} regime. Such an extrapolation is subject to several uncertainties. The catalog spectra represent time-averaged measurements over finite energy ranges, whereas the spectral behavior at \si{\TeV} energies is generally not constrained directly by the catalog data and may be affected by intrinsic spectral curvature and absorption through the \gls{ebl}. In addition, many gamma-ray sources exhibit substantial temporal variability, which is not modeled in the present study and can lead to significant deviations from the catalog-averaged flux state. Furthermore, the response of an \gls{iact} depends on the trajectory of the source through local coordinates and on the available observation time. A meaningful first-order detectability estimate must consequently combine the catalog information with a source-dependent spectral model, the visibility from the northern \gls{ctao} site, and the \glspl{irf} derived in the previous chapter.
+
+To establish this connection between instrument performance and astrophysical source detectability, a dedicated catalog-based analysis plugin for \texttt{sandsnake\_dpps} was designed and implemented as part of this thesis, building upon the high-level analysis functionality provided by \texttt{Gammapy}. The plugin reuses the \glspl{irf} and sensitivity products of the core workflow while introducing catalog preprocessing, source visibility calculations, spectral extrapolations, one-dimensional forward-folded simulations with \texttt{gammapy}, and the estimation of source-specific detection significances and observation times. The workflow is executed independently for each investigated array configuration. This preserves an identical source-selection and simulation procedure and allows differences in detectability to be attributed to the telescope layout and its corresponding response rather than to changes in the high-level analysis.
+
+In the following, \autoref{sec:fermi_catalogs} introduces the Fermi-\acrshort{lat} catalogs used in this work and the catalog quantities required by the analysis. The preprocessing of the catalog entries, the treatment of missing redshifts, and the calculation of source visibility and representative observing conditions are described in \autoref{sec:preprocessing}. \autoref{sec:spectrum_simulation} presents the construction of the extrapolated source models and the one-dimensional \texttt{gammapy} simulations. Finally, \autoref{sec:sig_and_obs_times} describes the calculation of the expected Asimov significance, the derivation of the observation time required for a $5\sigma$ detection, and the population-level evaluation of the resulting source samples.
+
+%TODO: Noch schreiben, dass die files in meinem phd repo hochgeladen sind? oder zenodo?
+
+\section{Fermi Catalogs}\label{sec:fermi_catalogs}
+
+\autoref{sec:detection} introduces the \gls{fermi} and the basic detection principle of the \gls{lat}. The present analysis uses three complementary Fermi-\acrshort{lat} source catalogs: \gls{4fgl}-DR4, \gls{3fhl}, and \gls{4fhl}. In addition, \gls{4lac}-DR3 provides supplementary information for the \gls{agn} population.
+
+The \gls{4fgl}-DR4 catalog is based on the first 14 years of Fermi-\acrshort{lat} observations and contains 7194 gamma-ray sources in the energy range from \SI{50}{\MeV} to \SI{1}{\TeV}~\cite{4fgl}. \autoref{fig:4fgl_sources} shows the catalog's all-sky source distribution. For each source, the catalog provides the reconstructed position, source association and classification, detection and variability information, a parameterized spectral model, and flux measurements in a set of broad energy bands. These quantities make \gls{4fgl}-DR4 the primary input catalog for the present study. In particular, the spectral parameters define the baseline model that is extrapolated beyond the nominal Fermi-\acrshort{lat} energy range, while the band-wise flux measurements are retained for visual validation of the model against the catalog data.
+
+The catalog assigns one of several spectral representations to each source. The models relevant to the implemented analysis are a power law, a log parabola, and the \gls{plec} representation used in the \gls{4fgl} catalog. The corresponding normalization, pivot energy, spectral indices, curvature, and cutoff parameters are read directly from the catalog columns associated with the value of \texttt{SpectrumType}. In addition, \texttt{Flux\_Band}, \texttt{Unc\_Flux\_Band}, \texttt{nuFnu\_Band}, and \texttt{Sqrt\_TS\_Band} provide the band-integrated fluxes, asymmetric uncertainties, energy-flux values, and band-wise detection significances in eight energy intervals between \SI{50}{\MeV} and \SI{1}{\TeV}. These measurements are used to visually assess the agreement between the catalog spectral model and the observed flux points, particularly at higher energies relevant for the \glspl{lst}.
+
+The \gls{3fhl} catalog provides a complementary characterization of the high-energy Fermi-\acrshort{lat} source population. It was constructed from an independent source analysis restricted to events between \SI{10}{\GeV} and \SI{2}{\TeV} recorded during the first seven years of the mission and contains 1556 significantly detected sources~\cite{3fhl}. Most of these sources also have counterparts in the \gls{4fgl}-DR4 catalog. However, restricting the analysis to energies above \SI{10}{\GeV} reduces the contribution from lower-energy photons and preferentially selects sources that remain bright at the highest Fermi-\acrshort{lat} energies. The \gls{3fhl} therefore provides spectral measurements that are particularly relevant for extrapolations into the energy range accessible to ground-based gamma-ray instruments. The implemented workflow supports the power-law and log-parabola spectral representations provided by the catalog. In addition, flux measurements in five energy intervals between \SI{10}{\GeV} and \SI{2}{\TeV} are available for comparison with the spectral models.
+
+The recently published \gls{4fhl} provides an even more direct connection to the energy range relevant for ground-based gamma-ray observations. It is based on 16 years of Fermi-\acrshort{lat} observations and contains 673 sources significantly detected between \SI{50}{\GeV} and \SI{2}{\TeV}~\cite{4fhl}. For comparison with the resulting extrapolated spectrum, the catalog also provides flux measurements in three energy intervals between \SI{50}{\GeV} and \SI{2}{\TeV}. While both the \gls{3fhl} and \gls{4fhl} extend up to \SI{2}{\TeV}, the higher lower-energy threshold and longer observation period of the \gls{4fhl} make its spectral measurements particularly relevant for assessing source emission in the energy range accessible to \gls{ctao}. In the present analysis, the cataloged power-law index and the integral photon flux between \SI{50}{\GeV} and \SI{2}{\TeV}, \texttt{PL\_Index} and \texttt{Flux50}, are used to construct the spectral model. The power-law normalization is chosen such that its integral over the catalog energy range reproduces the reported \texttt{Flux50}.
+
+These measurements probe substantially closer to the \gls{ctao} energy range than the lower-energy \gls{4fgl} data and therefore provide an especially useful reference for assessing the plausibility of the spectral extrapolation.
+The \gls{3fhl}, \gls{4fhl}, and \gls{4fgl}-DR4 samples are processed independently because they provide different spectral fits and band-wise measurements.
+
+The \gls{4lac}-DR3 catalog provides additional information for gamma-ray-emitting \glspl{agn}, including measured redshifts, the \gls{sed} classification, and estimates of the synchrotron and high-energy peak properties~\cite{4lac}. Since \gls{4lac}-DR3 is provided as separate high- and low-latitude tables, both parts are combined before being matched to \gls{4fgl}-DR4 using the common \texttt{Source\_Name}. Several additional \gls{agn}-specific quantities are retained in this step, with the measured redshift and the \texttt{SED\_class} being of particular relevance for the subsequent analysis.
+
+The catalog information is used for two conceptually distinct purposes. First, it defines the measured source properties: sky position, source class, spectral model, and spectral flux points. Second, it supplies auxiliary information required for extrapolating extragalactic sources, most importantly the redshift and the blazar \gls{sed} class. The latter quantities are incomplete for a substantial fraction of the catalog. The treatment of missing redshifts therefore constitutes a central component of the preprocessing described in the following section. Extended sources contained in the catalogs are excluded from the present analysis, since only point-source \glspl{irf} are used. A corresponding analysis of extended sources would instead require full-enclosure \glspl{irf} appropriate for spatially extended emission.
+
+\section{Source Preparation and Analysis Setup}
+\label{sec:preprocessing}
+
+The Fermi analysis was integrated into \texttt{sandsnake\_dpps} as an optional plugin. The plugin introduces two principal workflow targets. The first target produces a directory of enriched per-source catalog files for \gls{4fgl}-DR4, \gls{3fhl}, and \gls{4fhl}. As part of this preparation, source-name strings and catalog identifiers are harmonized between the input catalogs and the available catalog information is reduced to the quantities required for the subsequent analysis. The second target evaluates the detectability of every processed source using the \glspl{irf} and benchmark sensitivities generated by the core workflow and subsequently merges the source-wise results into a single HDF5 file. Before the detectability calculation, the sources are assigned an origin and redshift scenario, their visibility from the northern \gls{ctao} site is determined, and the appropriate \gls{irf} node is selected.
+
+\subsection{Source Origin and Redshift Scenarios}
+
+The attenuation of gamma rays by the \gls{ebl} depends strongly on the source redshift, as discussed in \autoref{sec:propagation}. Galactic sources can be treated with $z \approx 0$, whereas extragalactic sources require either a measured redshift or an explicit assumption. As part of the source preparation, each source is therefore assigned to a Galactic, extragalactic, or unknown-origin category based on its catalog source class. The classes assigned to the Galactic and extragalactic categories are summarized in \autoref{tab:source_origin_classes}. Unassociated sources and entries without a reliable class are assigned an unknown origin.
+
+\begin{table}
+    \centering
+    \caption{
+        Fermi-\acrshort{lat} source classes assigned to Galactic and
+        extragalactic origins for the redshift treatment used in
+        this analysis.
+        The catalog designators correspond to the normalized
+        source-class labels used by the workflow.
+    }
+    \label{tab:source_origin_classes}
+    \renewcommand{\arraystretch}{0.85}
+    \begin{tabular}{lll}
+        \toprule
+        \textbf{Origin} & \textbf{Catalog class} & \textbf{Source type} \\
+        \midrule
+        \textbf{Galactic}
+        & \texttt{psr}   & Pulsar \\
+        & \texttt{msp}   & Millisecond pulsar \\
+        & \texttt{pwn}   & \gls{pwn} \\
+        & \texttt{snr}   & \gls{snr} \\
+        & \texttt{spp}   & \gls{snr}/\gls{pwn} association \\
+        & \texttt{glc}   & Globular cluster \\
+        & \texttt{hmb}   & High-mass binary \\
+        & \texttt{lmb}   & Low-mass binary \\
+        & \texttt{bin}   & Binary system \\
+        & \texttt{nov}   & Nova \\
+        & \texttt{sfr}   & Star-forming region \\
+        & \texttt{mc}    & Molecular cloud \\
+        & \texttt{hii} & H\,\textsc{ii} region \\
+        \midrule
+        \textbf{Extragalactic}
+        & \texttt{agn}   & \gls{agn} \\
+        & \texttt{bcu}   & \Glsentrylong{bcu} \\
+        & \texttt{bll}   & \gls{bllac} object \\
+        & \texttt{fsrq}  & \gls{fsrq} \\
+        & \texttt{rdg}   & Radio galaxy \\
+        & \texttt{sey}   & Seyfert galaxy \\
+        & \texttt{nlsy1} & Narrow-line Seyfert~1 galaxy \\
+        & \texttt{ssrq}  & Steep-spectrum radio quasar \\
+        & \texttt{sbg}   & Starburst galaxy \\
+        & \texttt{css}   & Compact steep-spectrum source \\
+        & \texttt{gal}   & Normal galaxy \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+
+%TODO: Table checken
+
+For the extragalactic sources considered in this analysis, the population information provided by \gls{4lac}-DR3 is dominated by blazars. Among the 3814 \glspl{agn} in \gls{4lac}-DR3, blazars account for approximately \SI{98}{\percent} of the sample, with \gls{bllac} objects, \glspl{fsrq}, and \glspl{bcu} (\texttt{bcu}) forming the dominant source classes~\cite{4lac}. The catalog contains 1458 \gls{bllac} objects, 792 \glspl{fsrq}, and 1493 \glspl{bcu}. This makes the two established optical blazar classes a natural basis for constructing empirical redshift distributions for sources without a measured redshift.
+The approach adopted in this work is inspired by the \gls{ctao} population study of Hassan et al.~\cite{hassan2017_extragalactic}, in which redshifts were assigned to sources without measured redshifts by randomly sampling the empirical distributions of their respective source classes.
+
+For this purpose, only sources explicitly classified as \texttt{bll} or \texttt{fsrq} and with a measured redshift are used to construct the two reference populations. \glspl{bcu} are not included when deriving these distributions. For \gls{4fgl}-DR4, the required redshift information is obtained from the associated \gls{4lac}-DR3 entries, while the corresponding catalog information is used directly for \gls{3fhl} and \gls{4fhl}. The resulting measured redshift distributions are shown in \autoref{fig:redshift_priors}. The \gls{4fgl}-DR4 sample contains 875 \gls{bllac} objects and 792 \glspl{fsrq} with measured redshifts, while the corresponding \gls{3fhl} samples contain 344 and 163 sources, respectively. For \gls{4fhl}, measured redshifts are available for 390 \gls{bllac} objects and 24 \glspl{fsrq}. In all three catalogs, the \gls{fsrq} population extends to systematically larger redshifts than the \gls{bllac} population. Separate redshift distributions are therefore constructed for the two source classes in each catalog.
+
+\begin{figure}
+    \centering
+
+    \includegraphics[width=\textwidth]{plots/redshift_priors.pdf}
+
+    \caption{
+        Measured redshift distributions used to construct the empirical
+        \acrshort{bllac}-like and \acrshort{fsrq}-like redshift scenarios for
+        \acrshort{4fgl}-DR4, \acrshort{3fhl}, and \acrshort{4fhl}.
+        From top to bottom, the panels show the \acrshort{4lac}-DR3
+        redshift information used for \acrshort{4fgl}-DR4 and the
+        corresponding distributions for \acrshort{3fhl} and \acrshort{4fhl}.
+        The solid colored lines indicate the median of the respective
+        population, while the dotted colored lines mark the 16th and 84th
+        percentiles. The distribution of all sources with an available
+        redshift is shown for comparison.
+    }
+    \label{fig:redshift_priors}
+\end{figure}
+
+Rather than randomly sampling individual redshifts from these distributions, the approach adopted in this work uses the 16th, 50th, and 84th percentiles to define a low-, median-, and high-redshift scenario for each of the two populations. For an extragalactic source with a measured redshift, these scenarios are not required and the catalog value is used directly. For sources without a measured redshift, a redshift prior can instead be assigned if the available catalog information allows the source to be associated with either the \gls{bllac}-like or \gls{fsrq}-like population. Sources already classified as \texttt{bll} or \texttt{fsrq} are assigned directly to the corresponding population.
+
+For \glspl{bcu}, the optical classification is by definition uncertain. Their available \gls{sed} classification is therefore used as additional empirical information. The distribution of \gls{sed} classes among the principal blazar classes in \gls{4lac}-DR3 is summarized in \autoref{tab:4lac_blazar_classes}. \gls{hsp} and \gls{isp} sources occur predominantly among \gls{bllac} objects, whereas \glspl{fsrq} are strongly concentrated in the \gls{lsp} population. Based on these population properties, \glspl{bcu} classified as \gls{hsp} or \gls{isp} are assigned to the \gls{bllac}-like population, whereas \gls{lsp} \glspl{bcu} are assigned to the \gls{fsrq}-like population. \glspl{bcu} without an available \gls{sed} classification are not assigned a redshift prior.
+
+\begin{table}
+    \centering
+    \caption{
+        Optical and \acrshort{sed} classifications of the principal blazar populations
+        in \acrshort{4lac}-DR3, combining the high- and low-latitude samples
+        \cite{4lac}. The fraction in the second column is given relative to
+        the combined \acrshort{bllac}, \acrshort{fsrq}, and \acrshort{bcu} population, while the
+        \acrshort{sed}-class percentages are given relative to the corresponding optical
+        source class.
+    }
+    \label{tab:4lac_blazar_classes}
+    \begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+        \toprule
+        \makecell[l]{\textbf{Optical} \\ \textbf{class}}
+        & \textbf{Total}
+        & \textbf{Fraction}
+        & \textbf{\gls{lsp}}
+        & \textbf{\gls{isp}}
+        & \textbf{\gls{hsp}}
+        & \textbf{No \gls{sed} class} \\
+        \midrule
+        \textbf{\gls{fsrq}}
+        & 792
+        & 21.2\%
+        & 707 (89.3\%)
+        & 20 (2.5\%)
+        & 4 (0.5\%)
+        & 61 (7.7\%) \\
+
+        \textbf{\gls{bllac}}
+        & 1458
+        & 39.0\%
+        & 373 (25.6\%)
+        & 355 (24.3\%)
+        & 454 (31.1\%)
+        & 276 (18.9\%) \\
+
+        \textbf{\gls{bcu}}
+        & 1493
+        & 39.9\%
+        & 586 (39.2\%)
+        & 147 (9.8\%)
+        & 127 (8.5\%)
+        & 633 (42.4\%) \\
+        \bottomrule
+    \end{tabular*}
+\end{table}
+
+%TODO: Table aus script direkt produzieren? Aufjeden Fall checken
+
+This assignment is purely empirical and is not intended to identify the optical class of an individual \gls{bcu}. In particular, the \gls{sed} and optical classifications are not equivalent, e.g. \gls{lsp} \gls{bllac} objects are also present in the catalog. The population assignment is used only to define plausible redshift scenarios for sources whose distance is unknown.
+
+For blazars without a measured redshift, the absence of a distance estimate is frequently related to weak or absent spectral features in the optical spectrum, which can prevent a reliable spectroscopic redshift determination. This can introduce a selection bias into the measured redshift distributions, since redshifts may be more difficult to determine for more distant sources. Consequently, the true redshift distribution of sources without a measurement may be shifted toward larger values compared with the distribution derived from sources with known redshifts. The empirical distributions adopted here should therefore not be interpreted as unbiased estimates of the unknown source distances, but rather as plausible redshift scenarios for evaluating their impact on the predicted detectability.
+
+For each source without a measured redshift that can be assigned to one of the two populations, the subsequent detectability analysis is performed independently for the 16th, 50th, and 84th percentile of the corresponding measured redshift distribution. The resulting significance and observation time are retained separately for all three scenarios. This allows the impact of the unknown source distance, and consequently of the redshift-dependent \gls{ebl} attenuation, to be evaluated explicitly rather than adopting a single redshift estimate.
+
+
+\subsection{Source Visibility and \glsentryshort{irf} Assignment}
+
+Before the detectability of a source can be estimated, it first has to be determined whether the source is observable from the northern \gls{ctao} site under conditions sufficiently close to those represented by the available \glspl{irf}. For this purpose, the visibility of each source is calculated for the Roque de los Muchachos Observatory over a one-year interval. The selected one-year interval serves as a representative annual visibility cycle. Since the calculation depends only on the source position, the observatory location, the solar altitude, and the source zenith angle, the resulting annual visibility is expected to vary only negligibly between individual years.
+
+Two conditions are required for a time step to be considered observable. First, the Sun has to be below an altitude of $-18^{\circ}$, corresponding to astronomical night. Second, the source altitude has to exceed $60^{\circ}$, corresponding to a zenith angle below $30^{\circ}$. As discussed in \autoref{chap:sensitivities}, the \glspl{irf} available for the present study were derived only at a zenith angle of \SI{20}{\degree}. The restriction to zenith angles below \SI{30}{\degree} is therefore applied to limit the difference between the actual observing conditions and those represented by the available \glspl{irf}.
+
+Let $t_i$ be the $i$th sampling time in the one-year interval, and let $h_{\odot}(t_i)$ and $h_{\mathrm{src}}(t_i)$ be the altitudes of the Sun and the source above the local horizon at that time. The Boolean visibility mask $m_i$ is defined by
+
+\begin{equation}
+    m_i \coloneqq
+    \left[h_{\odot}(t_i)<-18^{\circ}\right]
+    \land
+    \left[h_{\mathrm{src}}(t_i)>60^{\circ}\right].
+\end{equation}
+
+Here $\land$ denotes logical conjunction, so $m_i=1$ when both conditions are met and $m_i=0$ otherwise. The maximum geometrically available annual observation time $T_{\mathrm{vis,yr}}$ is estimated by taking the sum of $m_i$ over all sampling times and multiplying the result by the sampling interval $\Delta t$,
+
+\begin{equation}
+    T_{\mathrm{vis,yr}}
+    =
+    \Delta t \sum_i m_i,
+    \qquad
+    \Delta t=\SI{20}{\minute}.
+\end{equation}
+
+A temporal resolution of \SI{20}{\minute} is used to reduce the computational cost of evaluating the visibility of all catalog sources over the full one-year interval. The resulting $T_{\mathrm{vis,yr}}$ represents an upper limit on the annual exposure under the adopted zenith-angle restriction. It does not account for weather losses, moonlight constraints, technical downtime, competing targets, or scheduling requirements.
+
+In addition to the available observation time, the trajectory of each source has to be related to the observing conditions represented by the available \glspl{irf}. A more complete treatment would divide the observable source trajectory into individual time intervals and evaluate each interval with \glspl{irf} corresponding to the respective observing conditions. The resulting signal and background contributions could then be combined over the full exposure. However, such an approach would require a sufficiently dense grid of zenith- and azimuth-dependent \glspl{irf} or an additional interpolation scheme.
+
+For the present source-population study, the trajectory is therefore reduced to a single representative point in the $\cos\theta$--$\sin\delta_B$ parameter space described below, and the nearest available \gls{irf} node is assigned to the complete observation. This substantially simplifies the calculation and is particularly appropriate for the limited response grid available here, which contains only a single zenith angle and two azimuth directions. The approach should consequently be regarded as a first-order approximation of the observation conditions rather than a time-dependent modeling.
+
+The first coordinate $\overline{c}_{\theta}$ is the mean cosine of the source zenith angle $\theta(t_i)=90^{\circ}-h_{\mathrm{src}}(t_i)$ over all observable time steps,
+
+\begin{equation}
+    \overline{c}_{\theta}
+    \coloneqq
+    \left\langle
+        \cos\theta(t_i)
+    \right\rangle_{m_i=1}.
+\end{equation}
+
+The second coordinate describes the orientation of the line of sight relative to the geomagnetic field. Using the geomagnetic declination and inclination adopted for the \gls{mc} production, a magnetic-field unit vector $\hat{\boldsymbol{B}}$ is constructed in the local Cartesian coordinate system. In the same coordinate system, $\hat{\boldsymbol{s}}(t_i)$ is the unit vector pointing from the observatory toward the source at time $t_i$. The geomagnetic angle $\delta_B(t_i)$ between this direction and the plane perpendicular to $\hat{\boldsymbol{B}}$ is given by
+
+\begin{equation}
+    \delta_B(t_i)
+    =
+    \left|
+        90^{\circ}
+        -
+        \arccos\left(
+            \hat{\boldsymbol{s}}(t_i)
+            \cdot
+            \hat{\boldsymbol{B}}
+        \right)
+    \right|.
+\end{equation}
+
+The second coordinate $\overline{s}_{B}$ is the mean sine of this angle over the observable sampling times,
+
+\begin{equation}
+    \overline{s}_{B}
+    \coloneqq
+    \left\langle
+        \sin\delta_B(t_i)
+    \right\rangle_{m_i=1}.
+\end{equation}
+
+The use of $\cos\theta$ and $\sin\delta_B$ follows the parameterization employed for the matching and interpolation of \glspl{irf}, since these coordinates provide a more direct description of the atmospheric slant depth and the orientation-dependent influence of the geomagnetic field than the raw zenith and azimuth angles~\cite{phd_rune,irf_interpolation}. Each source is therefore represented by a single point $(\overline{c}_{\theta},\overline{s}_{B})$ in this parameter space.
+
+The available \gls{irf} nodes are indexed by $j$ and represented in the same coordinates. For node $j$, $\theta_j$ is its zenith angle and $\delta_{B,j}$ is the geomagnetic angle evaluated for its pointing direction. The corresponding transformed coordinates $c_{\theta,j}$ and $s_{B,j}$ are
+
+\begin{equation}
+    c_{\theta,j}
+    \coloneqq
+    \cos\theta_j,
+    \qquad
+    s_{B,j}
+    \coloneqq
+    \sin\delta_{B,j}.
+\end{equation}
+
+The response assigned to an individual source is selected by minimizing the squared Euclidean distance $d_j^2$ between the source trajectory summary and node $j$,
+
+\begin{equation}
+    d_j^2
+    =
+    \left(
+        c_{\theta,j}
+        -
+        \overline{c}_{\theta}
+    \right)^2
+    +
+    \left(
+        s_{B,j}
+        -
+        \overline{s}_{B}
+    \right)^2.
+    \label{eq:nearest_irf_node}
+\end{equation}
+
+The node with the smallest value of $d_j^2$ is used for the subsequent source simulation. Since all available nodes have $\theta_j=\SI{20}{\degree}$ in the present analysis and differ only in their north- and south-pointing azimuth directions, the actual choice between them is determined by the geomagnetic coordinate. The two-dimensional formulation is nevertheless retained because the implementation is generalized and can accept an arbitrary number of \gls{irf} nodes at different zenith and azimuth angles without modification.
+
+The composition of the source populations entering the analysis is summarized in \autoref{tab:fermi_catalog_composition}.
+
+\input{build/tables/fermi_summary_composition.tex}
+
+The fraction of catalog sources fulfilling the \gls{ctao}-North visibility requirement is quite similar for all three catalogs, ranging from \SI{37.9}{\percent} for \gls{4fgl}-DR4 to \SI{42.6}{\percent} for \gls{3fhl} and \SI{44.9}{\percent} for \gls{4fhl}. The composition of these observable populations, however, differs substantially. While \SI{65.8}{\percent} of the observable \gls{4fgl} population is classified as extragalactic, this fraction increases to \SI{84.3}{\percent} for \gls{3fhl} and \SI{92.4}{\percent} for \gls{4fhl}. Conversely, sources of unknown origin constitute \SI{27.4}{\percent} of the observable \gls{4fgl} sample but only \SI{10.6}{\percent} and \SI{2.6}{\percent} of the \gls{3fhl} and \gls{4fhl} samples, respectively.
+
+The increasingly high-energy catalog selections are also reflected in the composition of the extragalactic population. \glspl{bllac} account for \SI{43.7}{\percent} of the observable extragalactic \gls{4fgl} sample, compared with \SI{66.2}{\percent} for \gls{3fhl} and \SI{86.4}{\percent} for \gls{4fhl}. At the same time, the fraction of \glspl{fsrq} decreases from \SI{21.8}{\percent} in \gls{4fgl} to \SI{15.9}{\percent} in \gls{3fhl} and \SI{6.5}{\percent} in \gls{4fhl}. This behavior is consistent with the higher-energy selections increasingly favoring hard-spectrum \gls{bllac} objects, whereas the typically softer and more distant \gls{fsrq} population is progressively suppressed.
+
+The redshift coverage improves correspondingly for the \gls{4fhl} population. A measured redshift is available for \SI{78.1}{\percent} of its observable extragalactic sources, compared with \SI{53.7}{\percent} for \gls{3fhl} and \SI{56.3}{\percent} for \gls{4fgl}. After application of the empirical redshift priors, only \SI{4.7}{\percent} of the observable extragalactic \gls{4fhl} sources remain without a usable redshift, whereas the corresponding fractions are approximately \SI{14}{\percent} for both \gls{3fhl} and \gls{4fgl}. The \gls{4fhl} sample is therefore not only more strongly selected toward sources already detected at high gamma-ray energies, but also contains a particularly large fraction of sources for which the redshift-dependent attenuation can be modeled directly.
+
+
+\section{1D Spectrum Simulation}\label{sec:spectrum_simulation}
+
+The detectability analysis requires the Fermi-\acrshort{lat} measurements to be translated into spectral models that can be extrapolated into the energy range accessible to \gls{ctao}. For each source, the catalog spectral information is therefore used to construct a baseline model, which is subsequently modified where necessary to account for the source type, redshift-dependent attenuation by the \gls{ebl}, and the assumed intrinsic high-energy cutoff. For sources without a measured redshift but with an assigned redshift prior, separate spectral models are constructed for the low-, median-, and high-redshift scenarios introduced in the previous section.
+
+The resulting source models are then combined with the \gls{ctao}-North \glspl{irf} corresponding to the representative observing conditions of each source. Using \texttt{Gammapy}, the spectra are forward folded through the \acrshort{aeff} and \acrshort{edisp} to obtain the expected signal counts in reconstructed energy, while the residual background expectation is derived from the background response and the energy-dependent directional selection. These predictions form the basis of the one-dimensional ON/OFF analysis and the subsequent calculation of the expected detection significance and required observation time.
+
+
+\subsection{Catalog Spectral Models}
+
+The spectral model assigned to each source is initially based on the best-fit spectral type reported in the corresponding Fermi-\acrshort{lat} catalog. The spectral shapes are implemented using the corresponding \texttt{gammapy} spectral models. For \gls{4fgl}-DR4, the relevant parameterizations are a power law, a log parabola, and a \gls{plec}. The \gls{3fhl} catalog provides power-law and log-parabola fits, whereas \gls{4fhl} uses a power-law model.
+
+The power-law model is given by
+
+\begin{equation}
+    \phi_{\mathrm{PL}}(E)
+    =
+    \phi_0
+    \left(
+        \frac{E}{E_0}
+    \right)^{-\Gamma},
+    \label{eq:fermi_power_law}
+\end{equation}
+
+where $\phi_0$ denotes the differential flux normalization at the reference energy $E_0$, and $\Gamma$ is the spectral index. Curved spectra described by a log parabola are represented as
+
+\begin{equation}
+    \phi_{\mathrm{LP}}(E)
+    =
+    \phi_0
+    \left(
+        \frac{E}{E_0}
+    \right)^{
+        -\alpha
+        -\beta\ln(E/E_0)
+    },
+    \label{eq:fermi_log_parabola}
+\end{equation}
+
+where $\alpha$ describes the spectral slope at the reference energy and $\beta$ determines the spectral curvature. For the \gls{plec} spectral type used in \gls{4fgl}-DR4, the corresponding \texttt{gammapy} implementation follows the \gls{4fgl} parameterization
+
+\begin{equation}
+    \phi_{\mathrm{\glsentryshort{plec}}}(E)
+    =
+    \phi_0
+    \left(
+        \frac{E}{E_0}
+    \right)^{
+        a/\Gamma_2-\Gamma_1
+    }
+    \exp\left[
+        \frac{a}{\Gamma_2^2}
+        \left(
+            1
+            -
+            \left(
+                \frac{E}{E_0}
+            \right)^{\Gamma_2}
+        \right)
+    \right],
+    \label{eq:fermi_plec}
+\end{equation}
+
+
+where $\Gamma_1$ denotes the local photon index at the reference energy, $\Gamma_2$ controls the energy dependence of the cutoff, and $a$ represents the dimensionless spectral curvature parameter. The model parameters in all three cases are taken directly from the corresponding catalog columns. For \gls{4fhl}, the differential flux normalization is derived from the catalog's integrated photon flux between \SI{50}{\GeV} and \SI{2}{\TeV}, assuming the reported power-law index.
+
+In general, the best-fit spectral type reported by Fermi-\acrshort{lat} is retained as the baseline model. An exception is made for extragalactic \gls{4fgl}-DR4 sources for which \gls{plec} provides the catalog best fit. The \gls{plec} parameterization is used in the \gls{4fgl} catalog primarily for pulsars, whose gamma-ray spectra are commonly described by power laws with exponential cutoffs at energies of a few \si{\GeV} \cite{4fgl,fermi_source_models,fermi_pulsar_catalog}. For Galactic sources assigned this spectral type, the catalog \gls{plec} model is therefore retained.
+
+For extragalactic sources, however, the catalog \gls{plec} fit is replaced by the alternative log-parabola fit provided in the \gls{4fgl}-DR4 entry. The catalog spectral type is an empirical parameterization optimized within the energy range and photon statistics of the Fermi-\acrshort{lat} analysis. Its extrapolation far beyond this range does not necessarily provide a reliable description of the intrinsic spectrum at \si{\TeV} energies. In particular, a cutoff constrained primarily by the \si{\GeV} data can strongly suppress the extrapolated high-energy flux. A data-driven comparison of Fermi-\acrshort{lat} extrapolation schemes with published \gls{vhe} spectra found that the \gls{hsp} population is best reproduced by a log-parabola model, closely followed by the Fermi-\acrshort{lat} \gls{plec} parameterization~\cite{nievas_rosillo_2021}. The study further indicates that \gls{plec}-based extrapolations tend to underestimate the measured flux above approximately \SI{1}{\TeV}. For the present analysis, the alternative log-parabola parameters provided in the catalog are therefore used as baseline model for extragalactic sources with a \gls{plec} best fit.
+
+An additional intrinsic high-energy cutoff is nevertheless required to prevent an unrestricted extrapolation into an energy regime that is generally not constrained by the Fermi-\acrshort{lat} measurements. Previous studies of extragalactic sources with \gls{ctao} have introduced source-class-dependent rest-frame cutoffs based on the relation between the synchrotron and gamma-ray peak energies. In particular, rest-frame cutoff energies of \SI{100}{\GeV} for \gls{lsp} and \gls{isp} sources, \SI{1}{\TeV} for \gls{hsp} sources, and \SI{10}{\TeV} for extreme \gls{hsp} sources have been adopted \cite{ctao_gamma_propagation}. These assumptions provide a conservative regularization of the extrapolated spectra, but their applicability to individual sources is limited. Comparisons with measured \gls{vhe} spectra also indicate that the lower class-dependent cutoffs can suppress the predicted multi-\si{\TeV} emission too strongly \cite{nievas_rosillo_2021}.
+
+For the present analysis, a common rest-frame cutoff energy $E_{\mathrm{cut,rest}} = \SI{10}{\TeV}$ is adopted as a population-level modeling assumption for all extragalactic sources. This choice is motivated by preliminary work on spectral extrapolation for the ongoing \gls{ctao} \gls{agn} population study, whose scope and methods were outlined at ICRC 2025~\cite{passos_reis_2025}. A related comparison presented at the 2026 Heidelberg Gamma-Ray Symposium tested Fermi-\acrshort{lat} extrapolation schemes against long-term \gls{vhe} measurements of extragalactic sources. The schemes with lower, class-dependent rest-frame cutoffs tended to underestimate the measured \gls{vhe} fluxes, especially when they included cutoffs as low as \SI{0.1}{\TeV}. The scheme with cutoffs of \SI{1}{\TeV} or higher showed a smaller bias, and a common rest-frame cutoff of \SI{10}{\TeV} yielded predictions broadly compatible with the data~\cite{greaux_2026_extrapolation}. Previous \gls{ctao} studies have likewise investigated a common rest-frame cutoff of \SI{10}{\TeV} as an optimistic extragalactic scenario, motivated by the existence of \gls{agn} spectra extending to multi-\si{\TeV} energies~\cite{ctao_gamma_propagation}.
+
+For Galactic sources, the baseline catalog spectrum is used directly and no attenuation by the \gls{ebl} is applied. For extragalactic sources, the catalog-derived baseline spectrum is modified according to the source redshift. The predicted observed spectrum $\phi_{\mathrm{obs}}(E,z)$ is modeled as
+
+\begin{equation}
+    \phi_{\mathrm{obs}}(E,z)
+    =
+    \underbrace{
+        \phi_{\mathrm{base}}(E)
+    }_{\text{Fermi-\acrshort{lat} fit}}
+    \cdot
+    \overbrace{
+        \exp\left[-\tau_{\mathrm{\glsentryshort{ebl}}}(E,z)\right]
+    }^{\text{\glsentryshort{ebl} attenuation}}
+    \cdot
+    \underbrace{
+        \exp\left[-\frac{E}{E_{\mathrm{cut,obs}}(z)}\right]
+    }_{\text{Intrinsic cutoff}},
+    \label{eq:fermi_extrapolated_spectrum}
+\end{equation}
+
+where $\phi_{\mathrm{base}}$ denotes the catalog-derived baseline model described above, $\tau_{\mathrm{\glsentryshort{ebl}}}(E,z)$ is the optical depth due to pair production on the \gls{ebl}, and $E_{\mathrm{cut,obs}}(z)$ is the energy of the intrinsic cutoff in the observer frame at source redshift $z$ (\autoref{eq:fermi_cutoff_redshift}). For extragalactic sources originally classified as \gls{plec}, $\phi_{\mathrm{base}}$ refers to the alternative catalog log-parabola parameterization.
+
+For a uniform treatment of the large source sample without source-specific spectral refitting, the Fermi-\acrshort{lat} catalog spectra are assumed to approximate the intrinsic source emission, although they are fitted to observed fluxes without correcting for \gls{ebl} attenuation. This approximation is generally more appropriate for the \gls{4fgl} catalog, whose fits are dominated by lower-energy photons, than for the higher-energy \gls{3fhl} and \gls{4fhl} catalogs, where \gls{ebl} attenuation may already affect the fitted spectra.
+
+The \gls{ebl} attenuation is calculated using the model of Saldana-Lopez et al.~\cite{saldanalopez_ebl}, which is available directly as a built-in \texttt{Gammapy} absorption model. The model provides an observation-driven reconstruction of the evolving \gls{ebl} based on multiwavelength measurements of approximately 150\,000 galaxies in the Hubble Space Telescope/Cosmic Assembly Near-infrared Deep Extragalactic Legacy Survey fields, covering wavelengths from the ultraviolet to the far infrared and redshifts up to approximately $z=6$. This broad wavelength and redshift coverage enables a consistent calculation of the gamma-ray optical depth over the source population considered here and into the \gls{ctao} energy range, where pair-production interactions with optical and infrared \gls{ebl} photons increasingly attenuate the spectra of extragalactic sources.
+
+The intrinsic cutoff energy is transformed from the rest frame to the observer frame according to the source redshift,
+
+\begin{equation}
+    E_{\mathrm{cut,obs}}(z)
+    =
+    \frac{E_{\mathrm{cut,rest}}}{1+z}
+    =
+    \frac{\SI{10}{\TeV}}{1+z}.
+    \label{eq:fermi_cutoff_redshift}
+\end{equation}
+
+
+Consequently, each Galactic source produces a single unabsorbed spectral model. An extragalactic source with a measured redshift produces one model including both \gls{ebl} attenuation and the intrinsic cutoff. If the redshift is instead inferred from one of the population priors introduced above, three independent models are generated using $z_{\mathrm{low}}$, $z_{\mathrm{med}}$, and $z_{\mathrm{high}}$. Extragalactic sources without either a measured redshift or an assigned redshift prior, as well as sources of unknown origin, are excluded from the subsequent spectral simulation.
+
+For every successfully modeled source, a diagnostic spectral plot is generated, with two representative examples shown in \autoref{fig:fermi_source_examples}. These illustrate the differences between an extragalactic source with a measured redshift and one with an assigned redshift prior. The complete collection of these plots for all successfully modeled sources is provided together with the analysis products on Zenodo~\cite{hackfeld_thesis_data}. The Fermi-\acrshort{lat} band measurements are displayed as $E^2\mathrm{d}N/\mathrm{d}E$ at the geometric center of the corresponding catalog energy intervals. The asymmetric energy errors span the complete energy interval of each bin. Flux uncertainties are obtained by propagating the relative catalog band-flux uncertainties to the corresponding energy flux. A band is represented as an upper limit if its lower flux uncertainty is non-finite or if the catalog value of \texttt{Sqrt\_TS\_Band} is below one. In this case, the upper-limit value is reconstructed from the catalog flux and its positive uncertainty following the Fermi-\acrshort{lat} convention implemented in \texttt{gammapy}, $F_{\mathrm{UL}} = F + 2\sigma_{+}$.
+
+The extrapolated source spectrum is shown together with the differential sensitivity of the matched \gls{ctao}-North response node for the available observation times. For sources with a redshift prior, all three redshift scenarios are displayed, with the interval between the low- and high-redshift predictions additionally indicated by a shaded region. Published sensitivities of current-generation \glspl{iact} are included as references.
+
+\begin{figure}
+    \centering
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth
+        ]{build/plots/fermi_4fgl_j0957_6p5523_sed.pdf}
+    \end{subfigure}
+
+    \vspace{0.5em}
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[
+            width=\textwidth
+        ]{build/plots/fermi_redshift_prior_sed.pdf}
+    \end{subfigure}
+
+    \caption{
+        Example diagnostic spectral plots produced for the Fermi-\acrshort{lat}
+        source analysis. The catalog flux measurements are compared with the
+        extrapolated spectral models and the differential sensitivities of
+        the matched \acrshort{ctao}-North response node. The upper panel shows
+        \acrshort{4fgl} J0957.6+5523 (4C +55.17) at its measured redshift of $z=0.896$;
+        the lower panel shows a source with a redshift prior and its
+        low-, median-, and high-redshift scenarios.
+    }
+    \label{fig:fermi_source_examples}
+\end{figure}
+
+These plots provide a direct visual comparison between the spectral extrapolation and the differential sensitivity. However, they are not used as the detection criterion. A source whose model crosses one or more sensitivity bins is not necessarily detected in the subsequent analysis, since the expected significance depends on the total signal and background event counts obtained after forward folding the source spectrum through the instrument response and restricting the analysis to the safe reconstructed-energy range. The quantitative detectability estimate is therefore derived from these expected event counts using an Asimov ON/OFF significance, as described in the following section.
+
+\subsection{Signal and Background Event Expectations}
+\label{sec:event_expectations}
+
+For each source and redshift scenario, the previously constructed spectral model is combined with the \glspl{irf} of the selected array configuration to predict the expected signal and background counts for a reference observation time of \SI{50}{\hour}. The analysis is implemented using \texttt{Gammapy}. For each source, an \texttt{Observation} object is created containing the reference livetime, pointing direction, observatory location, and corresponding \glspl{irf}. Since the \glspl{irf} used throughout this analysis were derived for point-like gamma-ray sources observed on-axis, the telescope pointing is placed at the source position. The source position itself is represented by a \texttt{PointSkyRegion}.
+
+The expected signal counts are obtained by forward folding the source model through the instrument response. The differential source flux $\phi(E_{\mathrm{true}})$ is defined as
+
+\begin{equation}
+    \phi(E_{\mathrm{true}})
+    =
+    \frac{\mathrm{d}^{3}N_\gamma}
+    {\mathrm{d}E_{\mathrm{true}}\,\mathrm{d}A\,\mathrm{d}t},
+\end{equation}
+
+where $N_\gamma$ denotes the number of incident gamma rays, $E_{\mathrm{true}}$ their true energy, $A$ the reference area perpendicular to their direction of propagation, and $t$ the time.
+
+The source flux is first combined with the exposure $\mathcal{E}$
+
+\begin{equation}
+    \mathcal{E}(E_{\mathrm{true}})
+    =
+    A_{\mathrm{eff}}(E_{\mathrm{true}})\,T,
+\end{equation}
+
+where $A_{\mathrm{eff}}$ denotes the effective area and $T$ the observation time. The \acrshort{edisp} subsequently accounts for the migration of events from true to reconstructed energy. The expected number of signal events $\mu_{\gamma,J}$ in reconstructed-energy bin $J$ can therefore be expressed as
+
+\begin{equation}
+    \mu_{\gamma,J}
+    =
+    T
+    \int
+    \phi(E_{\mathrm{true}})
+    A_{\mathrm{eff}}(E_{\mathrm{true}})
+    R(J \mid E_{\mathrm{true}})
+    \,\mathrm{d}E_{\mathrm{true}},
+    \label{eq:fermi_expected_signal_counts}
+\end{equation}
+
+where $R(J \mid E_{\mathrm{true}})$ denotes the probability that an event with true energy $E_{\mathrm{true}}$ is reconstructed within energy bin $J$, as defined in \autoref{sec:ssdpps:irf_generation}.
+
+In the implementation, the \texttt{SpectrumDatasetMaker} is used to construct the exposure and \acrshort{edisp} components of a \texttt{SpectrumDataset}. The resulting signal prediction is given in reconstructed-energy bins. No additional integration over the directional selection is applied to the signal, since the point-like \acrshort{aeff} already accounts for the directional event selection used during the \gls{irf} production.
+
+The expected background counts are derived separately from the background \gls{irf}. This is required by the particular setup of the present study. No measured event list or geometrically constructed OFF regions are available, since the analysis predicts the performance of future observations rather than analyzing recorded events. While \texttt{Gammapy} can use an energy-dependent \texttt{RAD\_MAX} table to select ON and OFF events from an event list, the standard projection of a background \gls{irf} onto a \texttt{PointSkyRegion} does not use the energy-dependent directional cut to define the integration solid angle. The background expectation is therefore calculated explicitly from the differential background rate and the corresponding \texttt{RAD\_MAX} values.
+
+For each reconstructed-energy bin $J$, the angular radius $R_{\max,J}$ of the directional event selection is evaluated from the \texttt{RAD\_MAX} table at the bin center $E_J$ and the angular offset $\vartheta_{\mathrm{src}}$ of the source from the pointing direction. The corresponding solid angle $\Omega_J$ of the circular ON region is given by
+
+\begin{equation}
+    \Omega_J
+    =
+    2\pi
+    \left(
+        1-\cos R_{\max,J}
+    \right).
+    \label{eq:radmax_solid_angle}
+\end{equation}
+
+The differential background rate $R_{\mathrm{bkg}}(E_{\mathrm{reco}},\vartheta)$ is defined as
+
+\begin{equation}
+    R_{\mathrm{bkg}}(E_{\mathrm{reco}},\vartheta)
+    =
+    \frac{\mathrm{d}^{3}N_{\mathrm{bkg}}}
+    {\mathrm{d}t\,\mathrm{d}E_{\mathrm{reco}}\,\mathrm{d}\Omega},
+\end{equation}
+
+where $N_{\mathrm{bkg}}$ denotes the number of background events, $E_{\mathrm{reco}}$ the reconstructed energy, $\vartheta$ the angular offset from the pointing direction, and $\mathrm{d}\Omega$ the differential solid angle.
+
+The expected number of background events $\mu_{\mathrm{bkg},J}$ in reconstructed-energy bin $J$ is obtained by integrating the differential background rate over the corresponding energy interval and the solid angle of the ON region,
+
+\begin{equation}
+    \mu_{\mathrm{bkg},J}
+    =
+    T
+    \int_{E_{J,\mathrm{low}}}^{E_{J,\mathrm{high}}}
+    \int_{\Omega_J}
+    R_{\mathrm{bkg}}(E_{\mathrm{reco}},\vartheta)
+    \,\mathrm{d}\Omega
+    \,\mathrm{d}E_{\mathrm{reco}},
+    \label{eq:expected_background_counts_integral}
+\end{equation}
+
+where $E_{J,\mathrm{low}}$ and $E_{J,\mathrm{high}}$ denote the lower and upper edges of reconstructed-energy bin $J$, respectively.
+
+In the present implementation, the integration over reconstructed energy is approximated by evaluating the differential background rate and the directional cut at the bin center $E_J$. Furthermore, the background rate is assumed to be approximately constant across the ON region and is evaluated at the source offset $\vartheta_{\mathrm{src}}$. With these approximations, \autoref{eq:expected_background_counts_integral} reduces to
+
+\begin{equation}
+    \mu_{\mathrm{bkg},J}
+    \simeq
+    R_{\mathrm{bkg}}(E_J,\vartheta_{\mathrm{src}})
+    \,\Delta E_J
+    \,T
+    \,\Omega_J,
+    \label{eq:expected_background_counts}
+\end{equation}
+
+where $\Delta E_J = E_{J,\mathrm{high}} - E_{J,\mathrm{low}}$ denotes the width of reconstructed-energy bin $J$.
+
+The resulting \texttt{SpectrumDataset} provides the expected signal and background counts in reconstructed-energy bins. Throughout this study, five equivalent OFF regions are assumed, each with the same acceptance as the ON region. The relative ON/OFF acceptance is therefore given by
+
+\begin{equation}
+    \alpha
+    =
+    \frac{\alpha_{\mathrm{on}}}
+    {\alpha_{\mathrm{off}}}
+    =
+    \frac{1}{5}
+    =
+    0.2,
+    \label{eq:onoff_alpha}
+\end{equation}
+
+where $\alpha_{\mathrm{on}}$ denotes the acceptance of the ON region and $\alpha_{\mathrm{off}}$ the combined acceptance of all OFF regions.
+
+The expected signal and background counts, together with this relative acceptance, provide the input for the statistical evaluation described in the following section.
+
+\section{Estimating Significances and Observation Times}
+\label{sec:sig_and_obs_times}
+
+The total expected signal and background counts, denoted by $s$ and $b$, respectively, are obtained by summing the corresponding expectation values over all reconstructed-energy bins retained by the safe-energy mask,
+
+\begin{equation}
+    s \coloneqq \sum_{J \in \mathcal{J}_{\mathrm{safe}}} \mu_{\gamma,J},
+    \qquad
+    b \coloneqq \sum_{J \in \mathcal{J}_{\mathrm{safe}}} \mu_{\mathrm{bkg},J},
+\end{equation}
+
+where $\mathcal{J}_{\mathrm{safe}}$ denotes the set of reconstructed-energy bins retained by the mask. The subsequent statistical evaluation is thus performed on the energy-integrated signal and background counts rather than individually for each reconstructed-energy bin.
+
+Since the objective of this study is to estimate the expected observation time required for a detection rather than the outcome of an individual statistical realization, an Asimov dataset is used. The observed event numbers are therefore replaced by their expectation values. With the relative ON/OFF acceptance $\alpha=0.2$ defined in the previous section, the corresponding Asimov ON and OFF counts are
+
+\begin{equation}
+    N_{\mathrm{on}}^{\mathrm{A}} \coloneqq s+b,
+    \qquad
+    N_{\mathrm{off}}^{\mathrm{A}} \coloneqq \frac{b}{\alpha}.
+\end{equation}
+
+The Asimov significance $S_{\mathrm{A}}$ is calculated using the \texttt{WStatCountsStatistic} implementation in \texttt{Gammapy}. For the adopted ON/OFF setup, its \texttt{sqrt\_ts} quantity corresponds to the Li and Ma significance introduced in \autoref{eq:li_ma_significance}. No Poisson fluctuations are introduced, such that the resulting value represents the expected detection significance for the assumed source model and instrument response rather than the significance obtained in a particular future observation.
+
+The significance calculation is performed using the \SI{50}{\hour} \glspl{irf} as a fixed reference response. Consequently, the corresponding event-selection cuts, which were optimized for an observation time of \SI{50}{\hour}, are retained when estimating significances and detection times at shorter or longer exposures. An important consequence of this approach is that a derived observation time $T_{5\sigma}$ required to reach a significance of $5\sigma$, for example $T_{5\sigma}=\SI{3}{\hour}$, refers to the observation time required when applying the event-selection cuts optimized for the \SI{50}{\hour} reference exposure. It therefore does not represent the observation time that would necessarily be obtained if the event selection were re-optimized specifically for a \SI{3}{\hour} observation.
+
+For a fixed response, the expected signal and background counts both scale linearly with observation time,
+
+\begin{equation}
+    s(T)=r_\gamma T,
+    \qquad
+    b(T)=r_{\mathrm{bkg}}T,
+\end{equation}
+
+where $r_{\gamma}$ and $r_{\mathrm{bkg}}$ denote the corresponding event rates. Since $\alpha$ is independent of $T$, the ratios of event counts entering the ON/OFF likelihood ratio remain constant. The likelihood-ratio test statistic, which corresponds to the squared significance, consequently scales linearly with observation time,
+
+\begin{equation}
+  S_{\mathrm{A}}^{2}(T)
+    =
+    T\,
+    C(r_{\gamma},r_{\mathrm{bkg}},\alpha),
+\end{equation}
+
+where $C$ contains all terms that are independent of $T$. Consequently,
+
+\begin{equation}
+  S_{\mathrm{A}}(T)
+    \propto
+    \sqrt{T}.
+\end{equation}
+
+Defining the reference observation time as $T_{\mathrm{ref}}=\SI{50}{\hour}$, the expected significance at an arbitrary observation time is therefore
+
+\begin{equation}
+  S_{\mathrm{A}}(T)
+    =
+    S_{\mathrm{A}}(T_{\mathrm{ref}})
+    \sqrt{
+      \frac{T}{T_{\mathrm{ref}}}
+    }.
+\label{eq:fermi_significance_time_scaling}
+\end{equation}
+
+The expected observation time required to reach the $5\sigma$ detection threshold follows as
+
+\begin{equation}
+    T_{5\sigma}
+    =
+    T_{\mathrm{ref}}
+    \left(
+        \frac{5}
+        {S_{\mathrm{A}}(T_{\mathrm{ref}})}
+    \right)^2.
+\label{eq:fermi_obstime_5sigma}
+\end{equation}
+
+This procedure provides a common estimate of the expected detection time under the assumed spectral model and fixed instrument response. The resulting detectability for the investigated array configurations is summarized in \autoref{tab:fermi_catalog_detectability}.
+
+\input{build/tables/fermi_summary_detectability.tex}
+
+A source is counted as detectable if
+
+\begin{equation}
+    T_{5\sigma} \leq \SI{50}{\hour},
+\end{equation}
+
+which is equivalent to $S_{\mathrm{A}}(T_{\mathrm{ref}})\geq5$ for $T_{\mathrm{ref}}=\SI{50}{\hour}$. For Galactic sources and extragalactic sources with a measured redshift, the directly calculated value of $T_{5\sigma}$ is used. For sources described by an empirical redshift prior, the median-redshift scenario, $z_{\mathrm{med}}$, is adopted for the population-level comparison.
+
+A clear improvement is obtained as the number of \glspl{lst} is increased. For \gls{3fhl}, the number of detectable sources rises from 43 with two \glspl{lst} to 67 with three \glspl{lst} and 91 with four \glspl{lst}. The corresponding progression for \gls{4fgl} is from 54 to 85 and 113 sources, while for \gls{4fhl} it is from 70 to 98 and 132 sources. Thus, the increase from two to four \glspl{lst} produces a substantial gain for all three source populations.
+
+In contrast, adding a single \gls{mst} to the four-\gls{lst} configuration produces almost no change in the number of sources crossing the \SI{50}{\hour} threshold. The counts change from 91 to 89 for \gls{3fhl}, from 113 to 112 for \gls{4fgl}, and remain at 132 for \gls{4fhl}. This behavior is consistent with the source population considered here being selected and spectrally constrained primarily at Fermi-\acrshort{lat} energies, such that much of the predicted detection significance is accumulated in the energy range where the \glspl{lst} provide the dominant sensitivity. At higher energies, where an additional \gls{mst} contributes more strongly to the effective collection area, the extrapolated source fluxes are generally lower and are further reduced for extragalactic sources by \gls{ebl} attenuation and the assumed high-energy cutoff. The addition of a single \gls{mst} therefore provides only a limited gain for most sources in this population. The small non-monotonic differences between the four-\gls{lst} and four-\gls{lst}-plus-one-\gls{mst} configurations should nevertheless not be interpreted as a general performance degradation, since each configuration uses independently optimized event-selection cuts and the binary \SI{50}{\hour} threshold is sensitive to small changes for sources close to the detection boundary.
+
+A clearer additional gain is obtained for the full northern array. The predicted numbers of sources detectable within \SI{50}{\hour} increase to 113 for \gls{3fhl}, 145 for \gls{4fgl}, and 151 for \gls{4fhl}. Particularly notable is the \gls{4fhl} result: despite containing only 673 catalog sources, 151 successfully analyzed sources reach the detection threshold with the full array. This corresponds to \SI{56.8}{\percent} of the successfully analyzed \gls{4fhl} population, compared with \SI{22.4}{\percent} for \gls{3fhl} and only \SI{8.5}{\percent} for \gls{4fgl}. The strong relative performance of the \gls{4fhl} sample demonstrates the advantage of selecting sources already detected above \SI{50}{\giga\electronvolt} when searching for promising \gls{ctao} targets.
+
+The distributions of $T_{5\sigma}$ are shown in \autoref{fig:fermi_obstime_histograms} for the 2-\glspl{lst} and 4-\glspl{lst} configurations as well as the full northern array. The distributions for three \glspl{lst} and four \glspl{lst} plus one \gls{mst} are shown in \autoref{fig:fermi_obstime_histograms_appendix} in the appendix. In each panel, the \gls{4fgl}, \gls{3fhl}, and \gls{4fhl} source populations are shown together to allow a direct comparison of their predicted observation-time distributions. As for the summary table, the median-redshift realization is used for sources described by a redshift prior and only successfully analyzed sources are included. Observation times are shown in logarithmic bins between \SI{0.01}{\hour} and \SI{100}{\hour}.
+
+\begin{figure}
+    \centering
+
+    \includegraphics[
+        width=\textwidth
+    ]{plots/fermi_obstime_histograms.pdf}
+
+    \caption[
+        Expected observation times for Fermi-\acrshort{lat} sources
+    ]{
+        Distributions of the expected observation time required for a $5\sigma$ detection for two \acrshortpl{lst}, four \acrshortpl{lst}, and the full northern array (top to bottom). Each panel compares the \acrshort{4fgl}, \acrshort{3fhl}, and \acrshort{4fhl} source populations. For sources without a measured redshift for which a redshift prior is available, the median-redshift scenario is used. Observation times are obtained from the \SI{50}{\hour} Asimov significance using \autoref{eq:fermi_obstime_5sigma}.
+    }
+    \label{fig:fermi_obstime_histograms}
+\end{figure}
+
+The observation-time distributions complement the source counts in \autoref{tab:fermi_catalog_detectability} by showing how the predicted detection times are distributed within the investigated source populations. Increasing the number of \glspl{lst} from two to three and subsequently four substantially increases the number of sources entering the displayed range of $T_{5\sigma}\leq\SI{100}{\hour}$ and, at the same time, increases the number of sources requiring only a few to several tens of hours of observation. The distributions nevertheless remain strongly weighted toward observation times of several tens of hours, while only a comparatively small number of sources are predicted to be detectable on sub-hour or few-hour timescales.
+
+The distributions obtained with four \glspl{lst} and with four \glspl{lst} plus one \gls{mst} are nearly identical, consistent with the small differences already observed for the \SI{50}{\hour} detection counts. In contrast, the full northern array brings a further substantial number of sources into the displayed observation-time range. This demonstrates that the complete \gls{mst} component provides an appreciable additional gain, whereas the contribution of a single \gls{mst} to the four-\gls{lst} configuration remains limited for the Fermi-\acrshort{lat}-selected source populations considered here.
+
+The sky distribution provides complementary information on the spatial distribution of the detectable source population. Sources for which the full northern array reaches $5\sigma$ within \SI{50}{\hour} are shown in Galactic coordinates. Each source is assigned to the smallest investigated array configuration for which $T_{5\sigma}\leq\SI{50}{\hour}$. The resulting categories are mutually exclusive and distinguish sources already accessible with two \glspl{lst} from sources that require three \glspl{lst}, four \glspl{lst}, four \glspl{lst} plus one \gls{mst}, or the full northern array.
+
+The \gls{4fhl} and \gls{4fgl} results are shown in \autoref{fig:fermi_detectable_skymaps}. The corresponding \gls{3fhl} map is given in \autoref{fig:fermi_3fhl_skymap} in the appendix. The geometric region of the sky that can reach zenith distances below \SI{30}{\degree} from the northern site is indicated by the shaded region.
+
+\begin{figure}
+    \centering
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{build/plots/fermi_detectable_skymap_4fhl.pdf}
+    \end{subfigure}
+
+    \vspace{0.5em}
+
+    \begin{subfigure}{\textwidth}
+        \centering
+        \includegraphics[width=\textwidth]{build/plots/fermi_detectable_skymap_4fgl.pdf}
+    \end{subfigure}
+
+    \caption[
+        Sky distribution of detectable \glsentryshort{4fhl} and \glsentryshort{4fgl} sources
+    ]{
+        Galactic-coordinate sky distribution of sources
+        for which the full northern array is expected to reach a
+        $5\sigma$ detection within \SI{50}{\hour}.
+        The marker category indicates the smallest investigated array configuration
+        reaching the detection threshold. Shading indicates sky positions culminating
+        at zenith distances below \SI{30}{\degree} at the northern site.
+    }
+    \label{fig:fermi_detectable_skymaps}
+\end{figure}
+
+\vspace{\baselineskip}
+
+To identify promising targets for new \si{\TeV} detections, the results from the three Fermi-\acrshort{lat} catalogs are combined, and the resulting source groups are cross-matched with TeVCat.
+
+In the first step, entries in \gls{4fgl}-DR4, \gls{3fhl}, and \gls{4fhl} are grouped using explicit cross-catalog references, then shared astrophysical counterparts in \texttt{ASSOC1}/\texttt{ASSOC2} or \texttt{ASSOC}, and finally positional agreement. The positional criterion follows Equation~(11) of \cite{4fgl},
+\begin{equation}
+  \Delta\theta \leq \sqrt{r_{95,i}^{2} + r_{95,j}^{2}},
+  \label{eq:lat_candidate_matching}
+\end{equation}
+where $\Delta\theta$ is the angular separation between the catalog source positions of entries $i$ and $j$, and $r_{95}$ is the 95\% localization semimajor axis (\texttt{Conf\_95\_SemiMajor}) for \gls{4fgl}-DR4 and \gls{3fhl}, and the 95\% error radius (\texttt{Pos\_err\_95}) for \gls{4fhl}, all in degrees. At equal evidence priority, the smallest separation normalized by the combined radius is preferred. Each group admits one entry per catalog and requires compatible evidence for every pair. Conflicting cross-references block a merge, and distinct named counterparts block position-only links. A shared counterpart can resolve a cross-reference between competing components.
+
+In the second step, the resulting Fermi-\acrshort{lat} source groups are cross-matched with TeVCat~\cite{tevcat}. Both the \enquote*{Default} and \enquote*{Newly Announced} TeVCat catalogs are included, while entries representing diffuse Galactic emission are excluded. Explicit TeVCat references take precedence over shared names and aliases. The positional fallback adapts the overlap criterion described in \cite[Section~5.3]{3fgl},
+\begin{equation}
+  \Delta\theta \leq r_{\mathrm{ext}} + \sqrt{r_{95,\mathrm{\glsentryshort{lat}}}^{2} + \delta_{\mathrm{TeV}}^{2}}.
+  \label{eq:tevcat_candidate_matching}
+\end{equation}
+Here $\Delta\theta$ is the angular separation between the Fermi-\acrshort{lat} source and the TeVCat source. The adopted angular extension of the TeVCat source, $r_{\mathrm{ext}}$, is zero for point sources and the larger available angular scale (\texttt{size\_x} or \texttt{size\_y}) for extended sources. These scales include disk radii and Gaussian widths. The 95\% localization uncertainty of the Fermi-\acrshort{lat} source, $r_{95,\mathrm{\glsentryshort{lat}}}$, is defined analogously to \autoref{eq:lat_candidate_matching}. The adopted instrument-dependent positional matching tolerance is $\delta_{\mathrm{TeV}}$. All angular quantities are expressed in degrees. The discovery instrument serves as a proxy for the localization technique and determines the representative tolerance of $0.05^\circ$ for \glspl{iact} or $0.30^\circ$ for \gls{eas} arrays, as motivated by the representative positional uncertainties reported in \cite[Section~3.5]{lhaaso_catalog}. Pairs with unusable localization, extension, or discovery-instrument data can match by name only. Ambiguous names require a unique best positional match within the adopted radius. Positional matches are ranked by normalized separation. TeV candidate flags alone provide no match evidence.
+
+The candidate sample, listed in \autoref{tab:fermi_candidate_sources} in the appendix, contains groups for which at least one fit predicts a $5\sigma$ detection within \SI{50}{\hour} with the full northern array. If any member of a group has a TeVCat counterpart, the entire group is excluded from the candidate sample. The excluded groups are listed in \autoref{tab:fermi_excluded_sources} in the appendix.
+
+%TODO: Flussplots irgendwo erwähnen?
+
+The resulting table contains \fermicandidatecount{} candidate groups without an identified TeVCat counterpart. For sources represented in more than one Fermi-\acrshort{lat} catalog, all available spectral fits are retained as separate rows within the same source block, with their complete catalog names listed in the order \gls{4fhl}, \gls{4fgl}, and \gls{3fhl}. The source blocks are sorted by the arithmetic mean of the finite full-array observation times across the available fits, using the median-redshift scenario where a redshift prior is adopted. For these priors, bracketed observation times additionally show the predictions at the low and high redshift quantiles, respectively. The maximum annual observable time is listed alongside the predicted $T_{5\sigma}$ values to distinguish the required exposure from the geometrically available annual observing time.
+
+The comparison between the catalog fits is particularly important for interpreting the candidate sample. Several sources show relatively stable predictions across the available Fermi-\acrshort{lat} fits. For \glsentryshort{4fhl}~J0211.1+1050 ($z=0.200$), the three fits give four-\gls{lst} observation times between \SI{4.3}{\hour} and \SI{8.5}{\hour} and full-array times between \SI{2.8}{\hour} and \SI{5.5}{\hour}. Such agreement across catalog fits provides a more robust indication of favorable detectability than a short observation time obtained from only one extrapolation.
+
+Other source blocks show much larger differences between the Fermi-\acrshort{lat} catalog fits, in some cases spanning orders of magnitude in the inferred $T_{5\sigma}$. This demonstrates that the catalog-dependent spectral extrapolation can dominate the predicted detectability for individual sources. The shortest value in a source block should therefore not by itself be interpreted as a robust ranking criterion. Sources for which several catalog fits consistently predict short observation times provide the strongest candidates for subsequent source-specific broadband modeling and dedicated \gls{ctao} observation studies.
+
+\section{Interpretation and Limitations}
+
+The results show that catalog-based extrapolations of Fermi-\acrshort{lat} sources provide a useful first ranking of promising targets for future observations with \gls{ctao}-North. This ranking should be understood as a systematic screening of a large source population rather than as an optimized analysis of each individual source. The derived values of $T_{5\sigma}$ are therefore not precise forecasts of the exposure required in a future observation. Their principal value lies in identifying sources that warrant more detailed investigation and in comparing relative trends within a sample analyzed under common assumptions.
+
+The dominant astrophysical limitation is the extrapolation of the catalog spectra beyond the energy range directly constrained by Fermi-\acrshort{lat}. The reported spectral model represents the best fit within the corresponding catalog energy interval, but this does not imply that the same parameterization remains valid more than an order of magnitude higher in energy. Additional spectral breaks or cutoffs may suppress the \si{\TeV} flux, while catalog curvature constrained primarily by lower-energy photons may produce an overly rapid decrease when extrapolated far beyond the fitted range. The uniform treatment adopted in \autoref{eq:fermi_extrapolated_spectrum}, including the common rest-frame cutoff for extragalactic sources, regularizes otherwise unrestricted extrapolations but does not provide a source-specific physical model. The differences between the available catalog fits of individual sources illustrate this model dependence. Furthermore, the Fermi-\acrshort{lat} catalog spectra are fitted to observed fluxes without correcting for \gls{ebl} absorption. Consequently, the fitted spectral shapes may already be affected by attenuation, particularly for the higher-energy \gls{3fhl} and \gls{4fhl} catalogs. Applying additional \gls{ebl} attenuation to these spectra can therefore lead to a partial double-counting of the absorption, potentially underestimating the extrapolated \si{\TeV} flux and overestimating the required observation time. This effect is expected to be less significant for the \gls{4fgl} catalog, whose spectral fits are generally dominated by lower-energy photons, where \gls{ebl} absorption is comparatively weak. Reliable exposure estimates for a particular target therefore require dedicated broadband modeling using the available multiwavelength and \gls{vhe} constraints.
+
+Source variability introduces an independent uncertainty that is not represented in the simulations. The catalog spectra describe fluxes averaged over the corresponding observation periods, and the analysis consequently treats each source as stationary in its long-term mean state. Flares can reduce the required observation time substantially, whereas a catalog spectrum influenced by a particularly active period can lead to an overly optimistic prediction for a later quiescent observation. The variability amplitude, duty cycle, and associated uncertainty of the flux normalization are not propagated into the simulated signal counts.
+
+For extragalactic sources, the assumed redshift strongly affects the prediction through \gls{ebl} attenuation. Sources with measured redshifts therefore yield the best-constrained estimates within the remaining model assumptions. For sources without a measurement, the low-, median-, and high-redshift scenarios characterize the spread of the measured \gls{bllac} and \gls{fsrq} populations. They are population-based reference scenarios rather than source-specific confidence intervals and neglect possible correlations of redshift with luminosity, spectral shape, or \gls{sed} class. Sources for which neither a measured redshift nor a justified population assignment is available are excluded because the uncertainty in the predicted \si{\TeV} flux would otherwise dominate the calculation. The resulting ranking is therefore not complete for the full Fermi-\acrshort{lat} source population.
+
+The representation of the observing conditions introduces an additional instrumental approximation. The observable trajectory of each source is reduced to mean coordinates in the response parameter space and the nearest available \gls{irf} node is assigned to the complete exposure. Changes of the zenith angle and the orientation relative to the geomagnetic field during the actual observations are consequently not included. A more complete treatment would divide the exposure into individual observing intervals, evaluate or interpolate the response for the corresponding conditions, and combine the resulting counts or likelihood contributions with appropriate exposure weights. Furthermore, the available PROD6 responses describe on-axis observations, whereas regular point-source observations are commonly performed at a non-zero wobble offset. Both effects should be included in detailed source-specific observing studies.
+
+The conversion from expected significance to observation time is subject to further simplifications. All values are derived from the \SI{50}{\hour} response and its event-selection cuts optimized for that exposure. The significance is then scaled with $\sqrt{T}$ according to \autoref{eq:fermi_significance_time_scaling}, while the response and cuts remain fixed. The resulting $T_{5\sigma}$ values therefore do not include a reoptimization of the event selection for shorter exposures. In addition, the calculation uses Asimov signal and background expectations and thus yields the expected significance without the scatter caused by Poisson fluctuations. Systematic uncertainties of the detector response and background model are not included, and the catalog spectral parameters, redshifts, and attenuation model are treated as fixed within each scenario. The calculation consequently provides neither a confidence interval for $T_{5\sigma}$ nor the probability that an individual observation reaches the nominal threshold.
+
+Taken together, these limitations imply that the relative ordering of sources and the comparison between the investigated \gls{ctao}-North configurations are more informative than the absolute values of the predicted observation times. The principal outcome of this study is therefore a reproducible catalog-based selection of targets for which source-specific broadband modeling and dedicated observation studies are most valuable, rather than a definitive target list or a set of precise exposure recommendations.
+

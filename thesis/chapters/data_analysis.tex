@@ -1,0 +1,400 @@
+\chapter{Data Analysis with the \glsentryshort{ctao}}\label{chap:data_analysis}
+
+As introduced in the previous chapter in the context of \glspl{iact}, the \gls{ctao} is the next-generation ground-based observatory for \gls{vhe} gamma-ray astronomy. In contrast to the current generation
+of \glspl{iact}, \gls{ctao} is designed as an open, proposal-driven observatory and will operate two array sites to provide access to both hemispheres and enable full-sky coverage over long time scales. The combination of modern telescope designs, a large number of instruments, and improved analysis chains is expected to significantly outperform existing experiments and to provide a major step in sensitivity, angular resolution, and accessible energy range.
+
+\begin{figure}[!b]
+  \centering
+  \includegraphics[width=\linewidth]{images/ctao_telescope_types.jpg}
+  \caption{Artistic illustration comparing the three \acrshort{ctao} telescope types:
+    \acrshort{sst}, \acrshort{mst}, and \acrshort{lst}. The telescopes are shown side by side
+    to illustrate their relative sizes and designs.
+    Credit: Gabriel Pérez Díaz, Instituto de Astrofísica de Canarias~\cite{ctao_tel_types}.}
+  \label{fig:ctao_tel_types}
+\end{figure}
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\linewidth]{images/CTAO_north_alpha_layout.png}
+  \caption{Layout of the \acrshort{ctao}-North Alpha array at the \acrshort{orm} (La Palma, Spain). The figure shows the planned positions of the \acrshortpl{lst} and \acrshortpl{mst}, together with the \acrshort{ctao} operations and calibration infrastructure, atmospheric monitoring instruments, and the neighboring \acrshort{magic} telescopes.
+    The southernmost \acrshort{lst} is \acrshort{lst}-1, followed by \acrshort{lst}-2, \acrshort{lst}-3, and \acrshort{lst}-4 in counterclockwise order~\cite{ctao_site_north}.}
+  \label{fig:ctao_north_alpha_layout}
+\end{figure}
+
+\gls{ctao} employs three telescope classes (shown in \autoref{fig:ctao_tel_types}) to cover a broad energy range from the low-\si{\GeV} regime up to the multi-\si{\TeV} domain and beyond. The \glspl{lst} are optimized for the lowest energies (\SI{20}{\GeV} to \SI{3}{\TeV}). Each \gls{lst} features a \SI{23}{\meter} diameter reflector (\SI{28}{\meter} focal length) and a camera comprising 1855 \glspl{pmt}, providing a \gls{fov} of about \SI{4.3}{\degree}. A key design requirement is rapid repositioning to any sky position within \SI{20}{\second}, which is central for time-domain science. The \glspl{mst} cover the core energy range (approximately \SI{80}{\GeV} to \SI{50}{\TeV}). They use \SI{11.5}{\meter} class reflectors with a wide \gls{fov} exceeding \SI{7}{\degree}. The \glspl{sst} are designed for the highest energies (\SI{2}{\TeV} to \SI{300}{\TeV}), while their dual-mirror Schwarzschild--Couder design provides a large \gls{fov} of about \SI{8.8}{\degree} and allows for compact \glsentrylong{sipm}-based cameras~\cite{ctao_tel_specs}.
+
+The currently funded construction baseline is commonly referred to as the Alpha configuration, defining the initial set of telescopes and their spatial layout at each site. The northern array, located at the \gls{orm} on La Palma, Spain, at an altitude of about \SI{2200}{\meter} above sea level, is optimized for low to mid energies (\SI{20}{\GeV} to \SI{50}{\TeV}) and will be anchored by four \glspl{lst}, complemented by nine \glspl{mst} over an area of about \SI{0.5}{\square\kilo\meter} as can be seen by \autoref{fig:ctao_north_alpha_layout}~\cite{ctao_site_north}. The southern array, located in the Atacama Desert in Chile less than \SI{10}{\kilo\meter} southeast of \gls{eso}’s Paranal Observatory and at roughly \SI{2147}{\meter} above sea level, is optimized for mid to the highest energies (\SI{80}{\GeV} to \SI{300}{\TeV}) and combines 14 \glspl{mst} with a population of 37 \glspl{sst} illustrated in \autoref{fig:ctao_south_alpha_layout}. Although the Alpha configuration does not include operational \glspl{lst} at the southern site, it already foresees the preparation of the foundations for four future \glspl{lst} as well as for three additional \glspl{sst}. The positions of these future telescopes are already included in the released site layout, which defines the geographical locations of all array elements, including telescopes, calibration systems, and atmospheric characterization devices~\cite{ctao_site_south}.
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth]{images/lst1.jpg}
+  \caption{Image of the \acrshort{lst} prototype -- \acrshort{lst}-1 --- at the \acrshort{orm} from August 2019. Image taken by Tomohiro Inada~\cite{ctao_lst1_flickr}.}
+  \label{fig:lst1}
+\end{figure}
+
+\begin{figure}[p]
+  \centering
+  \includegraphics[width=\linewidth]{images/lst_subarray_north.jpg}
+  \caption[Current view of the \glsentryshort{ctao}-North \glsentryshort{lst} subarray at the \glsentryshort{orm}]{Current view of the \acrshort{ctao}-North \acrshort{lst} subarray at the \acrshort{orm} on La Palma. In addition to the already operating \acrshort{lst}-1, \acrshort{lst}-2 to \acrshort{lst}-4 are in an advanced stage of construction. The \acrlong{gtc}, the \acrlong{tng}, and the \acrshort{magic} telescopes are visible on the left side. Image taken by Luca Di Bella in January 2026.}
+  \label{fig:lst_subarray_north}
+\end{figure}
+
+The first \gls{lst} prototype shown in \autoref{fig:lst1} --- the \gls{lst}-1 --- was inaugurated at the \gls{orm} in October 2018 and recorded its first light during the night of 14.--15. December 2018, marking the beginning of its on-site commissioning phase. Its first detection of a real astrophysical gamma-ray source followed on 23rd November 2019, when \gls{lst}-1 observed a clear gamma-ray signal from the Crab Nebula~\cite{lst1_crab_first}.
+The construction efforts documented in \autoref{fig:lst_subarray_north} culminated in the completion of all four northern \glspl{lst} and the official inauguration of the \gls{lst} sub-array on October 15, 2026~\cite{CTAO_LST_Inauguration_2026}.
+With \gls{lst}-2, \gls{lst}-3, and \gls{lst}-4 joining \gls{lst}-1, the inauguration marks a major milestone toward scientific operation of \gls{ctao}-North.
+Over the coming years, the sub-array will undergo further commissioning and gradual integration into regular \gls{ctao} operations.
+
+The performance of \gls{ctao} is commonly summarized via differential flux sensitivity curves, denoted for a \SI{5}{\sigma} detection in \SI{50}{\hour} of observation time. Compared to current-generation \gls{iact} experiments, \gls{ctao} is expected to deliver at least an order-of-magnitude improvement in sensitivity across a broad energy range. In \autoref{fig:ctao_prod5_alpha_sens}, the expected sensitivity for the Alpha array configurations is shown
+together with representative performance benchmarks of other experiments, illustrating how \gls{ctao} bridges the gap between space-based instruments at lower energies and \glspl{wcd} at the highest energies.
+
+\begin{figure}[!b]
+  \centering
+  \includegraphics[width=\linewidth]{images/ctao_prod5_alpha_sens.png}
+  \caption{Differential flux sensitivity of the \acrshort{ctao} Alpha configuration for \SI{50}{\hour} observations as a function of reconstructed gamma-ray energy. The expected performance of the northern and southern arrays is shown separately. For comparison, the figure also includes the sensitivity of selected existing and planned gamma-ray instruments. Image and data taken from~\cite{ctao_prod5_irfs}.}
+  \label{fig:ctao_prod5_alpha_sens}
+\end{figure}
+
+
+\section{Dataflow}\label{sec:dataflow}
+
+The overall planned \gls{ctao} data flow is sketched in \autoref{fig:dataflow_1}. Conceptually, it connects three domains that operate on different timescales and with different responsibilities: the on-site telescope operation, the off-site processing and preservation of the data, and the user-facing science services. At the observatory sites, the Cherenkov signals recorded by the cameras are acquired, reduced in volume, and analyzed with low latency. This on-site stage is tightly coupled to real-time decision making, because interesting transients must be identified quickly enough to modify the current observing schedule and to notify external facilities. The resulting data products are then transferred to the central computing infrastructure for further calibration, reconstruction, archiving, and reprocessing, before the final science products are delivered to the users through the science archive and analysis tools.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\linewidth]{images/dataflow_1.png}
+  \caption{Schematic overview of the end-to-end \acrshort{ctao} data flow. The figure illustrates how data move from on-site telescope control, acquisition, and real-time analysis to off-site archiving and processing, including the generation of self-alerts and external alerts, the transfer to the raw data archive, the use of simulations in offline processing, and the delivery of science products to observatory users through the science archive. Approximate data volumes for the major processing and transfer stages are indicated. Figure taken from~\cite{ctao_dataflow}.}
+  \label{fig:dataflow_1}
+\end{figure}
+
+\autoref{fig:dataflow_2} makes this layered structure more explicit. At the infrastructure level, the \glsentrylong{ict} and the Array Clock system form the technical backbone. The Array Clock is essential because \gls{ctao} must correlate data from many spatially distributed array elements, including telescopes and auxiliary devices, and this requires a stable and accurate site-wide time reference with precise timestamp distribution. 
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\linewidth]{images/dataflow_2.png}
+  \caption[Conceptual view of the \glsentryshort{ctao} computing and operations architecture]{Conceptual view of the \acrshort{ctao} computing and operations architecture. The figure connects the main observatory workflows, from proposal submission and observation planning to real-time, next-day, and final data processing, with the major subsystem groups \acrshort{acada}, \acrshort{dpps}, and \gls{suss}. It also shows the corresponding storage layers, the interaction between on-site and off-site infrastructure, and the path from data acquisition to science data preparation and dissemination to the principal investigator. Figure taken from~\cite{ctao_dataflow}.}
+  \label{fig:dataflow_2}
+\end{figure}
+
+In practice, this timing distribution is implemented using White Rabbit switches distributing the central reference time and clock to White Rabbit nodes in the telescope cameras. On top of this infrastructure sits \gls{acada}, i.e. the on-site operational system responsible for telescope supervision and control, execution of scheduled and dynamically triggered observations, raw-data acquisition and compression, operator interfaces, and the automatic generation of science alerts. This includes, among others, the Central Control, the Resource Manager, the Human–Machine Interface, the \glsentrylong{adh}, the Science Alert Generation Pipeline, the Short-Term Scheduler, and the Transients Handler~\cite{ctao_tel_specs}.
+
+The \gls{ctao} data products are therefore organized into three processing categories that reflect the trade-off between latency and analysis quality. \textbf{Category-A} products are generated in real time within \gls{acada} and distributed rapidly for science alert generation and prompt data-quality assessment. Owing to the limited processing time, they rely on basic calibration and simplified analysis methods and therefore carry the largest systematic uncertainties. \textbf{Category-B} products are produced after a first stage of off-line on-site processing, typically by the following observing day. Compared to Cat-A, they provide improved precision, reduced systematics, and more reliable data-quality information, while still using analysis and calibration procedures optimized for rapid production, for instance for alert follow-up, proposal monitoring, and early data inspection. \textbf{Category-C} products are the final high-quality data products, generated off-site in the \gls{ctao} data centers by the full reconstruction and calibration chain. They use the best available calibration, more sophisticated algorithms, the most accurate data-quality assessment, and near-final \glspl{irf} supported by dedicated simulations. These products are intended for the final scientific analysis and publication of \gls{ctao} results. This staged product scheme highlights that \gls{ctao} does not deliver a single monolithic analysis output, but a sequence of increasingly refined data products with progressively improved fidelity~\cite{dpps_concept}.
+
+The main offline system behind these staged data product categories is the \gls{dpps} highlighted in \autoref{fig:dataflow_3}. Its purpose is to transform the raw products from \gls{acada} into science-ready products, preserve them with reproducible provenance, and support periodic reprocessing as calibrations, algorithms, and detector knowledge improve. The \gls{dpps} is deployed as a distributed system across the on-site and off-site data centers. Its architecture is usually split into management subsystems and pipeline subsystems. For the present discussion, the management layer can remain in the background: the Operations Management System coordinates deployment and monitoring, while the \glsentrylong{wms} dispatches distributed processing tasks. Of particular relevance here is that the workload layer is based on \gls{dirac}, which \gls{ctao} uses for large-scale workflow and production management. The \glsentrylong{bdms} provides the distributed archive and transfer infrastructure --- in the current \gls{ctao} software stack it is based on \texttt{Rucio} and is designed to preserve data products with replication across distinct data centers.
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\linewidth]{images/dataflow_3.png}
+  \caption{Schematic overview of the \acrshort{ctao} data flow from the telescopes to the final science products. Telescope and auxiliary-instrument data enter the \acrshort{acada} system, which provides \acrshort{dl}0 event, monitoring, and service products to the \acrshort{dpps}. \acrshort{dpps} performs the offline processing and preservation, can additionally ingest simulated \acrshort{dl}0 as well as \acrshort{dl}1 and \acrshort{dl}2 products, and produces Cat-B and Cat-C \acrshort{dl}3 products, including event lists, monitoring information, and \acrshortpl{irf}. These products are then distributed through the \acrshort{suss} to the end user, while Cat-A science-alert products can be generated on shorter timescales for rapid follow-up observations. Image adapted from \cite{dataflow_internal}}
+  \label{fig:dataflow_3}
+\end{figure}
+
+Within \gls{dpps}, the scientifically most relevant components for this thesis are the pipeline systems. \textbf{DataPipe} is the main reconstruction pipeline that turns reduced telescope data into higher-level reconstructed event products. \textbf{CalibPipe} provides the calibrations needed to do so reliably, including atmospheric calibration, telescope-level calibration such as pointing, timing, gain, and optical throughput, and array-level inter- and cross-calibration. \textbf{QualPipe} evaluates and certifies the data quality, produces quality metrics, and ranks the recorded data according to their suitability for specific analyses. \textbf{SimPipe} generates the \gls{mc} data needed for training, calibration support, and \gls{irf} production. The central common software framework for this low-level analysis chain is \texttt{ctapipe}~\cite{ctapipe_zenodo}, an open Python framework developed for the prototyping and execution of \gls{ctao} low-level data-processing algorithms. In the current \gls{ctao} software architecture, CalibPipe, DataPipe, and QualPipe build on top of \texttt{ctapipe}. SimPipe, by contrast, relies on \gls{corsika} for the simulation of \gls{eas} and on \texttt{sim\_telarray} for the simulation of the detector response of \gls{iact} arrays, while \texttt{ctapipe} is then used again for the downstream low-level processing of the simulated data~\cite{dpps_concept}.
+
+On the user-facing side, the corresponding system is the \gls{suss}. It manages the software chain from proposal handling and long-/mid-term observation scheduling to automatic preparation and verification of high-level data products, the science archive, the science portal, the science analysis tools, and help-desk support. In the language of \autoref{fig:dataflow_2} and \autoref{fig:dataflow_3}, \gls{suss} is the layer that connects the observatory’s internal processing to the principal investigator and the broader user community~\cite{ctao_tel_specs}.
+
+A common way to organize complex data-processing chains in modern astroparticle and high-energy astrophysics experiments is through a hierarchical \gls{dl} scheme. In this approach, the successive processing stages are mapped onto standardized \glspl{dl} that reflect the degree of reduction, calibration, and physical interpretation of the recorded data. In \gls{ctao}-related low-level processing, one starts from raw camera waveforms (\textbf{R0}), applies camera calibration to obtain calibrated waveforms (\textbf{R1}), and then performs an early data volume reduction to \textbf{\glsentryshort{dl}0}, the lowest level that is written to disk and preserved as standard observatory data. The subsequent steps produce \textbf{\glsentryshort{dl}1} image-level quantities, \textbf{\glsentryshort{dl}2} reconstructed event properties such as gamma/hadron classification, reconstructed direction, and reconstructed energy, and finally \textbf{\glsentryshort{dl}3} science-ready data. A schematic overview of the analysis steps from \textbf{R0} to \textbf{\glsentryshort{dl}2} is shown in \autoref{fig:r0_dl2_dataflow_overview}. For the end user, \acrshort{dl}3 is the key interface: it consists of reconstructed event lists together with the corresponding \glspl{irf}. In the open gamma-ray ecosystem, these \acrshort{dl}3 products follow the community-driven \gls{gadf} conventions for event lists and \glspl{irf} stored in \gls{fits}, so that \texttt{gammapy} can directly read and analyze such observations for spectral, spatial, and temporal high-level inference.
+
+\begin{landscape}
+  \begin{figure}[p]
+    \centering
+    \captionsetup{width=\linewidth}
+    \makebox[\linewidth][c]{%
+      \resizebox{1.03\linewidth}{!}{%
+        \input{images/r0_dl2_dataflow_overview/ro_dl2_dataflow_overview.tex}%
+      }%
+    }
+    \caption{Schematic overview of the analysis steps from raw camera waveforms (\textbf{R0}) to reconstructed event properties (\textbf{\acrshort{dl}2}). Starting from \textbf{R0}, the waveforms are calibrated to obtain \textbf{R1} data, followed by a data volume reduction step to \textbf{\acrshort{dl}0}. Pulse extraction yields pixel-wise charge and arrival-time images (\textbf{\acrshort{dl}1a}), which are subsequently cleaned and parameterized to derive image-level quantities (\textbf{\acrshort{dl}1b}). In the final reconstruction step, event-wise properties such as reconstructed energy, particle type (\textit{gammaness}), and origin are obtained at \textbf{\acrshort{dl}2} level. The waveform traces and camera images shown here illustrate the corresponding transformations of a single example event throughout the analysis chain.}
+    \label{fig:r0_dl2_dataflow_overview}
+  \end{figure}
+\end{landscape}
+
+For this thesis, the most relevant part of the full \gls{ctao} data flow is therefore \mbox{DataPipe}/\allowbreak\texttt{ctapipe}, i.e. the chain that takes reduced detector data through calibration-aware image extraction, image cleaning, parameterization, event reconstruction, and \gls{irf} production up to science-ready \acrshort{dl}3 products. For \acrshort{lst}-1, however, the operational low-level chain is still using \texttt{lstchain}, which is an \gls{lst}-specific analysis chain up to \acrshort{dl}3 that is heavily based on \texttt{ctapipe} and adds custom monoscopic reconstruction code. Current development efforts therefore aim to generalize the monoscopic reconstruction algorithms presently used for \gls{lst}-1 and to integrate them into \texttt{ctapipe} in a more instrument-independent form for use across both \gls{ctao} arrays. Contributions to this development within the scope of this thesis include the implementation and generalization of selected image-cleaning and stereoscopic direction-reconstruction methods in \texttt{ctapipe}, as discussed in \autoref{sec:ssdpps:image_processing} and \autoref{sec:ssdpps:stereo_reconstruction}.
+
+In the remainder of this chapter, the individual steps of this low-level analysis chain are described in more detail. The discussion follows the processing chain from the initial detector-level calibration and pulse extraction through image cleaning and image parameterization to the machine-learning-based reconstruction of the primary event properties. The final sections then address the derivation of \glspl{irf} and the calculation of the sensitivity, which together connect the event-level reconstruction to the scientific performance characterization of the instrument. 
+
+Besides this more classical reconstruction chain based on calibrated image parameters and dedicated reconstruction algorithms, there are also ongoing efforts toward more end-to-end approaches. In particular, deep-learning frameworks such as \texttt{CTLearn}~\cite{ctlearn_zenodo} aim to reconstruct the event properties directly from low-level camera data, including pixel-wise image information and --- in more recent developments --- even waveform-level inputs using \glsentrylongpl{cnn}~\cite{ctlearn_waveforms}. Another important alternative is \gls{impact}~\cite{impact}, a template-based likelihood reconstruction method in which the recorded camera image is fitted pixel-wise to simulated shower templates in order to estimate the primary particle properties. \gls{impact} is also available within \texttt{ctapipe} and represents a more advanced model-based reconstruction approach beyond the standard Hillas-parameter-based chain. These approaches are not considered further in this thesis.
+
+
+\section{Low-Level Calibration}\label{sec:calibration}
+
+Although low-level calibration must in principle be derived individually for each camera, because no instruments are exactly identical, cameras based on the same readout electronics and architecture usually have substantial commonality in the calibration methods that are applied. For the northern \glspl{lst}, \gls{lst}-2 to \gls{lst}-4 use the same Dragon-board-based readout concept as \gls{lst}-1, employing \gls{drs4} chips for waveform sampling. Examples of an individual Dragon Board and a Dragon-board cluster as used in the \gls{lst}-1 camera are shown in \autoref{fig:dragonboard}. For each pixel, the signal is sampled in separate high-gain and low-gain branches, each based on four channels with 1024 capacitors, and only a small region of interest, typically 40 samples, is read out for each event~\cite{tdr_cta}.
+
+\begin{figure}
+  \centering
+  \begin{subfigure}{1.0\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/dragonboard.png}
+  \end{subfigure}
+
+  \vspace{0.5cm}
+
+  \begin{subfigure}{1.0\textwidth}
+    \centering
+    \includegraphics[width=\linewidth]{images/pmt_cluster.png}
+  \end{subfigure}
+  \caption{
+    Fully assembled Dragon Board with seven \acrshortpl{pmt} (\textbf{top})
+    and a cluster of three Dragon Boards as used in the
+    \acrshort{lst}-1 camera (\textbf{bottom})~\cite{tdr_cta}.
+  }
+  \label{fig:dragonboard}
+\end{figure}
+
+This sequence of 40 digitized samples is referred to as the waveform. Before the data can be used for further analysis, these waveforms have to be calibrated and corrected in order to account for detector and readout effects, reduce electronic noise, and compensate for the fact that the individual capacitors do not all behave identically. In terms of \glspl{dl}, these corrections describe the transition \textbf{R0} $\rightarrow$ \textbf{R1} and can be broadly divided into two main categories:
+
+\begin{description}
+	\item[Pedestal Corrections] 
+	The first class of corrections addresses the pedestal behavior of the \gls{drs4}-based readout. Since the readout electronics are temperature-dependent, each capacitor exhibits an individual baseline that has to be determined from dedicated pedestal runs, typically by averaging over multiple runs. Several effects must be taken into account in this context. First, the capacitors at the beginning and end of the region of interest are known to be more affected by noise and are therefore excluded from the calibration (\textbf{bordering time slices}). Second, the pedestal value depends on the time elapsed since the respective capacitor was last read out. This dependence follows a power-law behavior and is corrected using a dedicated calibration curve (\(\boldsymbol{\delta}\mathbf{t}\) \textbf{correction}). Third, characteristic spiking features occur at predictable capacitor positions and are corrected by interpolating neighboring capacitor values (\textbf{spiking}). After these corrections have been determined, they are applied to the data by subtracting the pedestal contribution and adding a constant offset to avoid negative values in the calibrated waveform \cite{drs4procedures}.
+
+	\item[Waveform Corrections] 
+	The second class of corrections concerns distortions of the sampled waveform itself. Since different positions in the \gls{drs4} ring correspond to slightly different signal propagation paths, the recorded signal arrival time depends on the absolute capacitor position. As a consequence, the arrival times in each pixel have to be corrected (\textbf{arrival time correction}). This correction is derived by fitting a Fourier expansion to the mean arrival time as a function of the absolute position in the \gls{drs4} ring. The resulting delay curve is then used to correct the timing offsets. Because the four \gls{drs4} channels used to sample a given pixel belong to the same \gls{drs4} chip, they share the same delay curve. In addition, the slightly non-uniform sampling can also distort the waveform shape itself and thereby affect the reconstructed pulse signal. This effect is treated by an additional \textbf{sampling speed correction}, which has to be taken into account again in later analysis steps \cite{drs4procedures}.
+\end{description}
+
+Moreover, the dual-gain readout has to be handled consistently. Since the \gls{lst} camera digitizes the signal simultaneously in high-gain and low-gain channels, the appropriate branch is selected pixel-wise depending on the signal amplitude, allowing the camera to cover both faint and large pulses without losing dynamic range.
+
+In addition to the waveform-based corrections, dedicated calibration events are recorded together with the physical shower data. \textbf{Interleaved pedestal events} are periodic camera triggers without a physical event and are used to estimate fluctuations of the \gls{nsb}, whereas \textbf{flat-field events} are triggered during illumination with a calibrated light pulse and are used to determine relative differences in pixel gain and arrival time. They therefore provide the calibration input for subsequent corrections and camera equalization.
+
+
+\section{Pulse Extraction}\label{sec:pulse_extraction}
+
+Before pulse extraction, a first low-level data volume reduction is typically applied (\textbf{R1} $\rightarrow$ \textbf{\glsentryshort{dl}0}). After the pixel waveforms have been calibrated to the R1 level, pixels that are unlikely to contain Cherenkov signal can be removed. This step is primarily motivated by the very large raw data rates expected for \gls{ctao} and by the need to keep the permanently stored data volume manageable, while preserving the relevant information for the subsequent reconstruction.
+
+Pulse extraction then compresses each surviving waveform into two scalar quantities per pixel: the integrated charge and the pulse peak time. For \glspl{lst}, the calibrated waveform typically spans about \SI{30}{\nano\second} and is sampled in 30 slices. The basic idea illustrated in \autoref{fig:waveform_integration} is to identify the position of the pulse maximum and to place an integration window around it. The samples inside this window are summed to obtain the pixel charge, while the pulse time is derived from the temporal structure inside the same window, usually as a charge-weighted average of the sample positions. In this way, the full time trace is reduced to two camera images per event: a charge image and a peak-time image.
+
+\begin{figure}[!t]
+  \centering
+  \includegraphics[width=\linewidth]{build/plots/waveform_integration.pdf}
+  \caption{Example of pulse extraction from a calibrated \acrshort{lst} waveform. After identifying the sample with the maximum signal, an integration window is placed around the peak. The sum of the samples inside this window yields the extracted charge, while the pulse peak time is computed from the temporal distribution of the signal within the same window, usually as a charge-weighted average of the sample positions.}
+  \label{fig:waveform_integration}
+\end{figure}
+
+Both extracted quantities carry complementary physical information. The integrated charge traces the amount of Cherenkov light recorded in a given pixel and therefore forms the basis of the image morphology used later for Hillas parametrization and energy reconstruction. The peak-time image, in contrast, contains information on the temporal development of the shower front across the camera. Relative peak times can be exploited during image cleaning and in later reconstruction stages, for example through timing gradients or timing spreads along the main shower axis.
+
+Different pulse extractors are available in \texttt{ctapipe}, which mainly differ in how the pulse position is estimated and how the corresponding integration window is placed. For standard \gls{lst}-1 shower analyses, \texttt{LocalPeakWindowSum} is commonly used. In this approach, the integration window is centered on the maximum sample found in each individual pixel waveform. While this is well suited for the short and localized Cherenkov pulses expected in air-shower images, it also introduces a bias, since a local maximum is identified even in waveforms that contain only \gls{nsb} fluctuations or electronic noise. As a consequence, the extracted pixel charges are no longer a pure Poisson-distributed counting variable, since the local peak search and subsequent window integration introduce a noise-dependent positive selection bias, particularly in low-signal or signal-free waveforms.
+
+Two other relevant extractors are \texttt{GlobalPeakWindowSum} and \texttt{NeighborPeakWindowSum}. The \texttt{GlobalPeakWindowSum} extractor determines a common pulse position from the global average waveform of the event and places the integration window accordingly for all pixels. This makes the method less sensitive to random local fluctuations and therefore particularly useful for muon analyses, where the signal is distributed over many illuminated pixels along the ring and a common pulse position can be estimated robustly. In contrast, \texttt{NeighborPeakWindowSum} estimates the pulse position from neighboring pixels and thus provides a compromise between a purely local and a fully global peak determination, which can improve the stability of the extraction in noisy conditions.
+
+
+\section{Image Cleaning and Parameterization}\label{sec:image_cleaning_and_parameterization}
+
+Before the shower image can be parameterized and used to reconstruct the physical properties of the air shower, the extracted camera image has to be cleaned. After pulse extraction, the charge and peak-time images still contain contributions from \gls{nsb}, electronic noise, and other isolated fluctuations unrelated to the shower. If such pixels are retained, they bias the moments of the light distribution and distort the subsequent geometrical description of the image. Image cleaning therefore aims to suppress background-dominated pixels while retaining those that most likely contain Cherenkov signal from the \gls{eas}. In the standard low-level analysis chain, this cleaning step is the prerequisite for the subsequent parameterization of the image.
+
+A common approach used in \gls{iact} analyses is the so-called \texttt{tailcuts\_cleaning}. In its basic form, the method applies two charge thresholds. First, pixels above a higher picture threshold are selected if they are supported by neighboring pixels that also satisfy the corresponding condition. In a second step, adjacent pixels above a lower boundary threshold are added in order to recover the fainter outer parts of the shower image. The underlying assumption is that genuine shower images are spatially correlated, whereas \gls{nsb} fluctuations are typically isolated and randomly distributed across the camera. Owing to its simplicity, robustness, and computational efficiency, tailcuts cleaning often serves as the first-pass basis for more sophisticated image-cleaning algorithms.
+
+\begin{figure}[!b]
+  \centering
+  \includegraphics[width=\linewidth]{build/plots/image_cleaning.pdf}
+  \caption{Camera images of a simulated Gaussian toy shower generated with the \texttt{ctapipe} toy model. The top row shows the charge image and the corresponding peak-time image before image cleaning, while the bottom row shows the same quantities after applying the image cleaning procedure used in \acrshort{lst}-1 analyses.}
+  \label{fig:image_cleaning}
+\end{figure}
+
+Building on this first-pass approach, the cleaning applied in \gls{lst}-1 analyses extends the basic tailcuts scheme by several additional refinements that further suppress temporally and morphologically inconsistent residual noise~\cite{lst1_crab}. An example is shown in \autoref{fig:image_cleaning}: As a first extension, the core thresholds are derived dynamically on a pixel-by-pixel basis from interleaved pedestal events. More specifically, the threshold in each pixel is calculated as a configurable factor times the standard deviation of the corresponding pedestal charge distribution and is clipped to a minimum value. This allows the cleaning to adapt to local background conditions and helps suppress contributions caused by stars in the \gls{fov} or locally enhanced \gls{nsb}. After this pedestal-adapted tailcuts cleaning, the \texttt{apply\_time\_delta\_cleaning} step can be applied, which retains only pixels with a sufficient number of already selected neighbors whose signal peak-times are consistent within a predefined time window. In addition, the \texttt{bright\_cleaning} step, which was introduced to suppress small islands caused by mirror misalignment in bright \gls{lst}-1 images~\cite{lst1_crab}, removes pixels with charges below a fixed fraction of the mean charge of the brightest pixels in the image. Finally, the \texttt{largest\_island\_only} selection can be used to retain only the largest connected pixel cluster and discard smaller isolated islands. In \texttt{ctapipe}, all of these cleaning steps can be enabled or disabled individually through the configuration system. The underlying cleaning strategy was adopted from the existing \mbox{\gls{lst}-1} analysis implemented in \texttt{lstchain}. As part of this thesis, this strategy was transferred to the common \texttt{ctapipe} framework through the implementation of the configurable \texttt{NSBImageCleaner}.
+
+Once the image has been cleaned, it can be transformed into a compact set of image parameters. The classical description is the so-called \textit{Hillas parameterization}, which is based on a \glsentrylong{pca} of the cleaned charge distribution around its center of gravity illustrated in \autoref{fig:hillas_parametrization}. The square roots of the two eigenvalues define the image \textit{length} and \textit{width}, while the principal axis gives the image orientation in the camera. Together with the center-of-gravity coordinates and the integrated image intensity, these quantities provide a compact geometric summary of the shower image. The elongated major axis reflects the longitudinal shower development projected onto the camera, whereas the total intensity is correlated with the amount of Cherenkov light and thus with the primary energy.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=\linewidth]{build/plots/hillas_parametrization.pdf}
+  \caption{Cleaned charge image of a simulated Gaussian toy shower with the corresponding Hillas parameterization overlaid. Shown are the center of gravity, the major and minor axes corresponding to the Hillas length and width, the orientation angle $\psi$ with respect to the camera horizontal, and the associated Hillas ellipse.}
+  \label{fig:hillas_parametrization}
+\end{figure}
+
+Moreover, the Hillas parameters are complemented by further parameter classes. \textit{Leakage} parameters quantify how much of the signal is located in the outer camera rings and thus provide information on image truncation. \textit{Concentration} parameters describe how compactly the signal is distributed, for example around the center of gravity or in the brightest pixel. \textit{Timing} parameters, such as the slope of the arrival time along the shower axis, characterize the temporal development of the image. Finally, \textit{morphology} parameters, including the number of surviving pixels or disconnected islands, provide additional discrimination power, since hadronic showers tend to produce more fragmented images than electromagnetic ones. These parameters, computed from the cleaned charge and timing images, form the \glsentryshort{dl}1 feature set that is then used as input for the subsequent event reconstruction. In terms of \glspl{dl}, the processing steps from pulse extraction through image cleaning to image parameterization corresponds to the transition \textbf{\glsentryshort{dl}0} $\rightarrow$ \textbf{\glsentryshort{dl}1}.
+
+
+\section{Event Reconstruction using Machine Learning}\label{sec:event_reconstruction}
+
+After image cleaning and parameterization, the remaining task is to infer the properties of the primary particle that initiated the \gls{eas}. The large amount of simulated and labeled training data available in \gls{iact} analyses makes supervised machine-learning methods --- in particular \glspl{rf}, which have become a standard tool in current \gls{ctao} and especially \gls{lst}-1/\texttt{lstchain} event reconstruction --- well suited for these reconstruction tasks. For gamma-ray source analyses, this reconstruction step primarily aims at determining three quantities:
+
+\begin{description}
+
+    \item[Particle type]
+      As discussed in \autoref{sec:propagation}, the overwhelming majority of events recorded by \glspl{iact} are not induced by gamma rays but by charged cosmic rays. Event reconstruction must therefore include an efficient gamma--hadron separation in order to suppress this background as strongly as possible while retaining a large fraction of the gamma-ray signal. In practice, each event is assigned a probability or score that quantifies how gamma-like or hadron-like its image properties are. This corresponds to a classification task.
+
+    \item[Primary energy]
+In addition to the particle type, the energy of the primary particle has to be estimated from the recorded shower image. Since the target variable is continuous, energy reconstruction constitutes a one-dimensional regression task, usually performed in logarithmic energy.
+
+    \item[Origin]
+      The arrival direction of the primary particle is another central quantity, both for source localization and for background rejection. While the hadronic background is approximately isotropic, astrophysical gamma rays are expected to cluster around the true source position. A precise directional reconstruction therefore improves not only the morphology studies of extended sources, but also the sensitivity to faint and point-like emitters. In general, this task can be formulated as a two-dimensional regression problem in camera or sky coordinates, although in practice the \texttt{DISP} method described below is one of the most commonly used approaches.
+\end{description}
+
+Conceptually, supervised learning proceeds in two stages: training and application. During the training stage, a model is optimized on labeled data in a given feature space, using \gls{mc} simulations for which both the input observables and the corresponding target quantities are known. The optimization is performed with respect to a loss function that quantifies how well the model predictions reproduce the target labels. Once trained, the model can be applied to unlabeled data in order to predict the corresponding event properties.
+
+Supervised machine-learning algorithms comprise a broad class of methods such as neural networks, the \textit{k}-nearest-neighbors algorithm, and decision trees. Extending the idea of a single decision tree to an ensemble of many trees leads to methods such as boosted decision trees and \glspl{rf}. Two of the main problem classes encountered in event reconstruction are classification and regression. In a regression task, the target variable takes values in a continuous solution space, as in the case of the primary energy or the displacement parameter used for direction reconstruction described below. In a classification task, by contrast, a given sample is assigned to one of a finite number of predefined classes such as gamma-ray- or hadron-induced \gls{eas}.
+
+A decision tree recursively partitions the feature space by applying threshold cuts on individual features. At each node, the algorithm selects the split that minimizes a given loss or impurity measure and thereby separates the training sample --- in the case of binary trees, which are the type used almost exclusively in practice for \glspl{rf} --- into two increasingly homogeneous subsets. This procedure is repeated until a predefined stopping criterion is reached, for example a maximum tree depth or a minimum number of samples required for further splitting. Nodes that are no longer split are called leaf nodes. In a binary classification problem, the terminal leaves return a class probability or score, typically between 0 and 1. Common splitting criteria are the Gini impurity and the cross-entropy:
+
+\begin{align}
+\textrm{Gini impurity} & := \sum_{k=1}^{K}\hat{p}_{mk}(1-\hat{p}_{mk}) \label{eq:gini} \\
+\textrm{Cross entropy} & := \sum_{k=1}^{K}\hat{p}_{mk}\log(\hat{p}_{mk}) \label{eq:cross} 
+\end{align}
+
+with $\hat{p}_{mk}$ as the proportion of class $k$ in node $m$. For regression tasks, where the target variable is continuous, frequently used criteria are the \gls{mse} or the \gls{mae}:
+
+\begin{align}
+\textrm{\glsentryshort{mse}} & := \frac{1}{n}\sum_{i=1}^{n}(y_{i}-\hat{y}_{i})^{2} \,\mathrm{,} \label{eq:mse} \\
+\textrm{\glsentryshort{mae}} & := \frac{1}{n}\sum_{i=1}^{n}|y_{i}-\hat{y}_{i}| \,\mathrm{,} \label{eq:mae} \\
+\end{align}
+
+with the estimated value $\hat{y}_{i}$.
+
+A single decision tree is comparatively easy to interpret, because each prediction follows a transparent sequence of split decisions. At the same time, it can model complex, non-linear dependencies between the input features and the target quantity. However, individual trees are prone to strong statistical fluctuations and therefore often exhibit a high variance. This drawback is reduced in the \gls{rf} approach introduced by Breiman~\cite{breiman_rf}, where many different trees are trained and their predictions are combined. For classification, this is typically done by averaging class probabilities or by majority vote, while for regression the individual predictions are averaged. To increase the randomness among the trees, each tree is trained on a different bootstrap realization of the training sample, obtained by drawing from the original data with replacement. In addition, only a random subset of all available features is considered when searching for the best split at each node. This decorrelates the individual trees and improves the robustness and generalization performance of the ensemble.
+
+An essential part of the training procedure is the validation of the model performance. This is necessary to quantify how strongly the learned model depends on statistical fluctuations in the training sample and to assess how reliably it can be transferred to previously unseen data. All validation procedures are based on withholding a fraction of labeled data from the training and using it only for testing. One of the most widely used approaches is cross-validation. In an $N$-fold cross-validation, the labeled dataset is divided into $N$ subsets, ideally preserving the class proportions in each fold. The model is then trained on $N-1$ subsets and evaluated on the remaining one. This procedure is repeated until each subset has served once as the test sample. In this way, the relevant quality metrics are obtained for several statistically independent train-test splits, allowing to estimate both --- their mean values and their statistical spread.
+
+While particle type and primary energy reconstruction correspond to relatively straightforward classification and regression tasks, the reconstruction of the source position in the camera is intrinsically two-dimensional. By making use of the geometrical information encoded in the shower image, the \texttt{DISP} method reduces this problem to a one-dimensional regression combined with a binary classification. The underlying assumption is that the source position lies on the reconstructed major axis of the shower image. Instead of predicting the full two-dimensional source coordinate, one estimates the absolute displacement $|\mathrm{DISP}|$ between the image center of gravity and the source position along this axis. This immediately yields two possible source candidates, located on opposite sides of the center of gravity. A second model, usually referred to as \texttt{disp\_sign}, then resolves this head-tail ambiguity by determining which of the two candidate positions is more likely to correspond to the true origin. As illustrated in Figure~\ref{fig:disp_sign_reconstruction}, the combination of $|\mathrm{DISP}|$ and \texttt{disp\_sign} maps the elongated shower image onto a unique reconstructed direction. While this decomposition considerably simplifies the learning problem, it also introduces an additional source of uncertainty, since it relies on an accurate reconstruction of the major shower axis. At low energies, the classification of the correct \texttt{disp\_sign} becomes increasingly difficult, since the \gls{rf} models infer it mainly from quantities such as the \texttt{timing\_slope} along the shower axis and the \texttt{hillas\_skewness}. For faint low-energy images, the smaller number of surviving signal pixels and the reduced image elongation make these features less distinctive, thereby degrading the achievable angular resolution.
+
+\begin{figure}
+  \centering
+  \includegraphics[width=0.7\linewidth]{images/lst1_crab_disp_parameter_sketch.jpg}\par\medskip
+  \includegraphics[width=0.7\linewidth]{images/lst1_crab_disp_parameter_camera_image.jpg}
+  \caption{Illustration of the \texttt{DISP} direction reconstruction used for monoscopic event reconstruction. The method assumes that the source position lies along the major axis of the Hillas ellipse. The parameter $|\mathrm{DISP}|$ describes the distance between the image centroid and the source position along this axis, while \texttt{disp\_sign} resolves the head-tail ambiguity and selects one of the two possible source locations. The top panel shows a schematic representation of the relevant image parameters. The bottom panel shows an example camera image with the true source position, the two candidate positions obtained from the \texttt{DISP} reconstruction, and the corresponding Hillas ellipse. Images adapted from \cite{lst1_crab}.}
+  \label{fig:disp_sign_reconstruction}
+\end{figure}
+
+Since telescopes of the same type usually share very similar or identical camera geometries and instrumental characteristics, a separate \gls{rf} model is often trained for each telescope type. The corresponding \gls{rf} models are then applied on a telescope-wise basis to the individual telescope images participating in a subarray-event. In a subsequent step, the reconstructed properties obtained from the different telescope images are combined into a single subarray-event-wise estimate. Various strategies exist for this combination, which are discussed in more detail in \autoref{sec:ssdpps:stereo_reconstruction}.
+
+
+\section{Instrument Response Functions}\label{sec:irfs}
+
+The reconstruction of astrophysical source properties from \gls{iact} data, and more generally from detector data of any kind, constitutes an inverse problem. The detector does not measure the true gamma-ray flux directly, but rather a distribution of reconstructed events that has been modified by the instrument acceptance, finite energy resolution, finite angular resolution, and residual background contamination. In general, the measured distribution of reconstructed quantities $\hat{E}, \hat{\alpha}$, and $\hat{\delta}$ can therefore be expressed by a Fredholm integral equation, namely as the convolution of the true source distribution with the full detector response,
+
+\begin{equation}
+\underbrace{g(\hat{E}, \hat{\alpha}, \hat{\delta}, t)}_{\mathclap{\text{Observed distribution}}}
+=
+\iiint
+\overbrace{R(\hat{E}, \hat{\alpha}, \hat{\delta} \mid E, \alpha, \delta, t)}^{\mathclap{\text{Instrument Response}}}
+\cdot
+\underbrace{f(E, \alpha, \delta, t)}_{\mathclap{\text{True gamma-ray signal}}}
+\, \mathrm{d}E \, \mathrm{d}\Omega \, \mathrm{d}t
++
+\overbrace{b(\hat{E}, \hat{\alpha}, \hat{\delta}, t)}^{\mathclap{\text{Background}}}
+\end{equation}
+
+where $f(E, \alpha, \delta, t)$ denotes the true differential photon flux, $g(\hat{E}, \hat{\alpha}, \hat{\delta}, t)$ the measured distribution in reconstructed quantities, $R(\hat{E}, \hat{\alpha}, \hat{\delta} \mid E, \alpha, \delta, t)$ the full instrument response, $b(\hat{E}, \hat{\alpha}, \hat{\delta}, t)$ the background contribution, and $\mathrm{d}\Omega = \cos(\delta)\,\mathrm{d}\alpha\,\mathrm{d}\delta$ the solid angle differential. Furthermore, $E$, $\alpha$, and $\delta$ denote the true energy, ascension, and declination, respectively. For most applications, the event time can be assumed to be measured with sufficient precision such that $t = \hat{t}$ holds~\cite{irf_interpolation}. In this form, the problem is formally exact, but the full response function is too high-dimensional to be estimated directly with sufficient precision from \gls{mc} simulations. Instead, it is approximated by a factorization of lower-dimensional \gls{irf} components that describe the most important detector effects separately:
+
+\begin{equation}
+R(\hat{E}, \hat{\alpha}, \hat{\delta} \mid E, \alpha, \delta, t)
+=
+\underbrace{A_{\mathrm{eff}}(E, \alpha, \delta, t)}_{\text{Effective Area}}
+\cdot
+\overbrace{M(\hat{E} \mid E, \alpha, \delta, t)}^{\text{Energy Migration}}
+\cdot
+\underbrace{\mathrm{\glsentryshort{psf}}(\hat{\alpha}, \hat{\delta} \mid E, \alpha, \delta, t)}_{\text{\glsentrylong{psf}}}
+\end{equation}
+
+This factorization is not exact, since correlations between the individual quantities still remain, but it provides an \gls{irf} that is applicable to all analysis use-cases consisting of:
+
+\begin{itemize}
+  \item The \acrfull{aeff}, characterizing the probability that a primary gamma ray triggers the detector and survives all analysis steps. It is expressed as the equivalent area of an ideal detector with $100\,\%$ efficiency and is obtained from simulations as the fraction of selected events relative to the total number of simulated events, scaled by the simulated detector area.
+  \item The \gls{edisp}, quantifying the migration from true to reconstructed energy. It is therefore described by a migration matrix between true and reconstructed energy bins.
+  \item The \gls{psf} describing the angular reconstruction uncertainty, \textit{i.e.} the spatial probability distribution of reconstructed arrival directions for a true point source.
+\end{itemize}
+
+In addition, the background has to be modeled from off observations. Even after gamma-hadron separation cuts, the event sample still contains hadron-induced air showers that are misclassified as gamma-like events. The measured event distribution is thus always the sum of the forward folded gamma-ray signal and a background term. Conceptually, this background belongs to the full response model of the instrument, even though it is usually handled separately from these components during data processing.
+
+For point-source analyses, the \glspl{irf} are commonly simplified with respect to their directional component. Instead of retaining the full \gls{psf}, the directional acceptance is reduced to an energy-dependent angular selection, typically provided in the form of a so-called \texttt{RAD\_MAX} table $ \Theta_{cut} $. This table defines the maximum angular distance between the reconstructed event direction and the assumed source position for an event to be accepted. The corresponding \gls{aeff} is then derived consistently after applying this directional cut. Since this thesis is concerned exclusively with point-source analyses, only this reduced \gls{irf} representation is considered in the following.
+
+In general, the \gls{irf} components are assumed to remain constant over a given time interval, which may, for example, correspond to a single observation run of about \SI{20}{\minute}. Nevertheless, they depend strongly on the actual observing conditions, such as the telescope pointing and the atmosphere. Since the telescope performance is also not uniform across the full \gls{fov}, the \gls{irf} components are usually calculated in several bins of \gls{fov} offset, commonly under the assumption of radial symmetry with respect to the camera center. For \glspl{iact}, the atmosphere is part of the detector, and any change in atmospheric transparency directly modifies the amount of Cherenkov light reaching the telescopes. Likewise, the pointing direction changes the geometric shower development with respect to the instrument. In particular, the zenith angle affects the slant depth through the atmosphere and thus the distance between the shower maximum and the telescopes. At larger zenith angles, the Cherenkov light pool becomes larger and dimmer, which generally increases the energy threshold and modifies both the \gls{aeff} and the reconstruction performance. In addition, the geomagnetic field influences the lateral spreading of electrons and positrons in electromagnetic \gls{eas} through the Lorentz force. Since this effect depends on the angle between the shower axis and the magnetic field, the response varies not only with zenith but also with azimuth~\cite{phd_rune}.
+
+
+In the ideal case, one would therefore generate \textit{tailored} \glspl{irf} for each observation, using \gls{mc} simulations that match the actual zenith angle, azimuth angle, and atmospheric condition as closely as possible. Tailored \glspl{irf} provide the most accurate response description, but they are computationally expensive and impractical when results are needed on short timescales for next-day or real-time analyses. A more economical alternative is to precompute \glspl{irf} on a discrete grid in observation-parameter space as currently done for \gls{lst}-1 analyses. These \textit{grid-style} \glspl{irf} form a library of response templates from which a suitable response can later be selected (next-neighbor) or interpolated for a given observation as described in Dominik et al.~\cite{irf_interpolation,phd_rune}.
+
+
+
+\section{Sensitivity}\label{sec:sensitivity}
+
+In gamma-ray astronomy, the sensitivity of a detector quantifies how faint a source may be while still being detectable with a predefined statistical confidence within a given observation time. This is usually expressed through the detection significance of an excess above the residual background. The most widely used observation strategy for \glspl{iact} in this context is the so-called \textit{wobble mode}, in which the telescopes do not point directly at the nominal source position, but instead at a small angular offset from it as illustrated in \autoref{fig:wobble}. 
+
+\begin{figure}
+    \centering
+    \begin{tikzpicture}
+        \draw[ctaoCherenkovBlue, dashed] (0,0) circle (2);
+        \draw[black] (-0.2,0.2) -- (0.2,-0.2);
+        \draw[black] (0.2,0.2) -- (-0.2,-0.2);
+        \draw[black] (0,-0.4) node {camera center};
+        \draw[fill=ctaoCherenkovCyan] (2,0) circle (0.15);
+        \draw[ctaoCherenkovBlue, fill=ctaoCherenkovBlue] (1,1.73) circle (0.15);
+        \draw[ctaoCherenkovBlue, fill=ctaoCherenkovBlue] (-1,1.73) circle (0.15);
+        \draw[ctaoCherenkovBlue, fill=ctaoCherenkovBlue] (-2,0) circle (0.15);
+        \draw[ctaoCherenkovBlue, fill=ctaoCherenkovBlue] (-1,-1.73) circle (0.15);
+        \draw[ctaoCherenkovBlue, fill=ctaoCherenkovBlue] (1,-1.73) circle (0.15);
+    \end{tikzpicture}
+    \caption{Schematic illustration of the wobble observation mode. Instead of pointing directly at the source, the telescope is pointed at a small angular offset from the source position, such that the source appears off-center in the camera. The source position is shown in turquoise, while possible OFF regions for the reflected background estimation are indicated in dark blue, located at the same angular distance from the camera center as the source.}
+    \label{fig:wobble}
+\end{figure}
+
+The source is therefore recorded off-center in the camera, while regions at the same radial distance from the camera center can simultaneously be used for background estimation. Under the common assumption that the detector response is approximately radially symmetric around the camera center, these background control regions experience nearly the same instrumental acceptance as the signal region. This avoids the need for dedicated OFF observations, maximizes the effective source exposure, and reduces systematic differences between signal and background measurements. In addition, the pointing position is typically alternated between several wobble directions around the source in order to further suppress residual asymmetries.
+
+For a source observed in wobble mode, one defines an ON region around the assumed source position and one or several OFF regions for the simultaneous estimation of the residual background. Let $N_{\mathrm{on}}$ and $N_{\mathrm{off}}$ denote the corresponding event counts and let $\alpha$ be the normalization factor that accounts for the relative exposure of the ON and OFF measurements. In the simplest case of reflected background regions with identical size and acceptance, $\alpha$ is given by the ratio of the ON to the total OFF exposure and therefore becomes $\alpha = 1 / n_{\mathrm{off}}$ for $n_{\mathrm{off}}$ equivalent OFF regions. The expected background contribution $N_{\mathrm{bkg}}$ in the signal region is then
+
+\begin{equation}
+  N_{\mathrm{bkg}} = \alpha N_{\mathrm{off}},
+\end{equation}
+
+and the observed excess $N_{\mathrm{exc}}$ is
+
+\begin{equation}
+    N_{\mathrm{exc}} \coloneqq N_{\mathrm{on}} - \alpha N_{\mathrm{off}}.
+\end{equation}
+
+The fundamental statistical quantity entering a sensitivity calculation is therefore the detection significance of such an excess. Since the registered events are counted in finite regions of phase space, for example in a given reconstructed-energy bin and a given spatial region, the corresponding event numbers are modeled as Poisson-distributed random variables. For sufficiently large event numbers, the Poisson distribution can be approximated by a Gaussian with variance equal to the mean. In that limit, the variance of the excess follows from standard error propagation as
+
+\begin{equation}
+    \sigma^2(N_{\mathrm{exc}})
+    =
+    \sigma^2(N_{\mathrm{on}}) + \alpha^2 \sigma^2(N_{\mathrm{off}})
+    \approx
+    N_{\mathrm{on}} + \alpha^2 N_{\mathrm{off}},
+\end{equation}
+
+such that a naive estimate of the significance can be written as
+
+\begin{equation}
+  S_{\mathrm{naive}}
+    \approx
+    \frac{N_{\mathrm{exc}}}{\sigma(N_{\mathrm{exc}})}
+    =
+    \frac{N_{\mathrm{on}} - \alpha N_{\mathrm{off}}}
+    {\sqrt{N_{\mathrm{on}} + \alpha^2 N_{\mathrm{off}}}}.
+\end{equation}
+
+This expression is intuitive and makes the interpretation of the significance transparent. However, it relies on the Gaussian approximation and therefore becomes inaccurate when the counts are comparatively small, which is frequently the case in binned \gls{iact} analyses, especially at edge energies. In \gls{mc} studies~\cite{lima}, this simple Gaussian treatment generally tends to underestimate the true significance in the low-count regime, while other equally naive estimators, for example variants based on simplified background-subtracted count ratios, can instead overestimate it. A more accurate treatment must therefore account consistently for the Poisson nature of both the ON and OFF measurements.
+
+For this reason, Li and Ma introduced a likelihood-ratio-based significance estimator for the ON/OFF counting problem~\cite{lima}. Starting directly from the Poisson likelihoods under the null hypothesis of background only and under the alternative hypothesis of an additional source contribution, they derived a test statistic that can be expressed in units of equivalent Gaussian standard deviations. Since then, this formalism has become the standard in gamma-ray astronomy, as it provides a substantially more reliable significance estimate than naive Gaussian approximations, in particular in the low-count regime relevant for finely binned \gls{iact} analyses. For the standard ON/OFF problem, their Equation 17 reads
+
+\begin{equation}
+    \label{eq:li_ma_significance}
+    S_{\mathrm{Li\&Ma}}
+    =
+    \sqrt{
+        2
+        \left(
+            N_{\mathrm{on}}
+            \ln \left(
+                \frac{1+\alpha}{\alpha}
+                \frac{N_{\mathrm{on}}}{N_{\mathrm{on}}+N_{\mathrm{off}}}
+            \right)
+            +
+            N_{\mathrm{off}}
+            \ln \left(
+                (1+\alpha)
+                \frac{N_{\mathrm{off}}}{N_{\mathrm{on}}+N_{\mathrm{off}}}
+            \right)
+        \right)
+    }.
+\end{equation}
+
+The instrumental sensitivity is then obtained by inverting this detection criterion. Instead of asking for the significance produced by a given source flux, one asks for the minimum flux required such that the expected signal reaches a predefined threshold within a given observation time. For \gls{ctao}, the differential sensitivity is conventionally defined as the minimum flux of a point-like source needed for a $5\sigma$ detection in a fixed observation time of e.g. \SI{50}{h}, evaluated in non-overlapping logarithmic reconstructed-energy bins (five per decade). Operationally, it is obtained as the flux normalization for which the expected gamma-ray and background counts satisfy the Li\&Ma criterion together with the additional count constraints. These consist of a minimum number of detected gamma rays of ten and a minimum signal-to-background ratio of 1/20, in order to avoid formally large significances in bins with too few signal events or with unrealistically background-dominated excesses.
+
+Since \gls{mc} events are typically simulated with spectra and phase-space distributions chosen for computational efficiency rather than direct physical realism, each event is assigned a weight $w_i$ that rescales the simulated sample to the desired target flux for a specific astrophysical scenario. Schematically, this can be written as
+
+\begin{equation}
+    w_i
+    \propto
+    \frac{\Phi_{\mathrm{target}}(E_i)}
+         {\Phi_{\mathrm{sim}}(E_i)},
+\end{equation}
+
+where $\Phi_{\mathrm{target}}$ denotes the assumed physical target spectrum and $\Phi_{\mathrm{sim}}$ the spectrum used during the \gls{mc} production, both evaluated at the true energy $E_i$ of the event. For gamma rays, the target spectrum is often chosen as a reference Crab-like spectrum, whereas physically motivated proton and electron spectra are used for the different background classes. After weighting, histograms of the surviving signal and background events are formed in reconstructed-energy bins. The sensitivity calculation then determines the relative flux scaling required to satisfy the target significance criterion.
+
